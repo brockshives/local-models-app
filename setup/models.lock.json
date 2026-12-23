@@ -1,0 +1,298 @@
+{
+ "about": "Model files the installer can fetch: publisher's repository on Hugging Face, exact commit, size and SHA-256 of each file. needs_gb is the graphics memory measured with the model loaded by this app at 32K tokens of memory on an RTX 5090; null means not measured yet (the installer then estimates from the file size). A file is saved in <models folder>/<folder>/<its own name>.",
+ "suggest": [
+  "qwen4-35b-uncensored",
+  "muse-glimmer-30b-uncensored",
+  "lfm2.5-24b-uncensored",
+  "muse-glimmer-30b-uncensored-small",
+  "minicpm5-15b-uncensored",
+  "nemotron-bolt-e4b-uncensored",
+  "lfm3-1.7b-uncensored"
+ ],
+ "models": [
+  {
+   "id": "lfm3-1.7b-uncensored",
+   "label": "LFM3 1.7B Uncensored",
+   "kind": "uncensored",
+   "needs_gb": 2.0,
+   "reads_images": false,
+   "note": "The smallest. Very fast; keep it on Think first.",
+   "repo": "AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+   "commit": "3ad712542eb9de349dbd28f2739b69c925cdec7d",
+   "folder": "AtomicChat__LFM3-1.7B-Uncensored-GGUF",
+   "files": [
+    {
+     "path": "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf",
+     "size": 1132208000,
+     "sha256": "b22df65673b54ed326f18f74826d76f3b65dadc237ffd6306cd52be04544827d"
+    }
+   ]
+  },
+  {
+   "id": "nemotron-bolt-e4b-uncensored",
+   "label": "Nemotron 3.5 Bolt E4B Uncensored",
+   "kind": "uncensored",
+   "needs_gb": 4.5,
+   "reads_images": false,
+   "note": "Small and quick.",
+   "repo": "AtomicChat/NVIDIA-Nemotron-3.5-Bolt-E4B-Uncensored-GGUF",
+   "commit": "43409f2bb0e36573ed3990e85f9f47e81021c3c5",
+   "folder": "AtomicChat__NVIDIA-Nemotron-3.5-Bolt-E4B-Uncensored-GGUF",
+   "files": [
+    {
+     "path": "NVIDIA-Nemotron-3.5-Bolt-E4B-Uncensored-AD-Q4_K_M/NVIDIA-Nemotron-3.5-Bolt-E4B-Uncensored-AD-Q4_K_M-00001-of-00001.gguf",
+     "size": 5060482880,
+     "sha256": "6f31c73b2fcac7464045f99a42dad707fe999e3691ca205fe4875358d14f0779"
+    }
+   ]
+  },
+  {
+   "id": "qwen3.5-9b",
+   "label": "Qwen3.5 9B",
+   "kind": "stock",
+   "needs_gb": 7.6,
+   "reads_images": true,
+   "note": "A small stock model, for comparison.",
+   "repo": "unsloth/Qwen3.5-9B-GGUF",
+   "commit": "3885219b6810b007914f3a7950a8d1b469d598a5",
+   "folder": "unsloth__Qwen3.5-9B-GGUF",
+   "files": [
+    {
+     "path": "Qwen3.5-9B-Q4_K_M.gguf",
+     "size": 5680522464,
+     "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+    },
+    {
+     "path": "mmproj-F16.gguf",
+     "size": 918166080,
+     "sha256": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+    }
+   ]
+  },
+  {
+   "id": "minicpm5-15b-uncensored",
+   "label": "MiniCPM5 15B Uncensored",
+   "kind": "uncensored",
+   "needs_gb": 10.1,
+   "reads_images": false,
+   "note": "Mid-sized, fast.",
+   "repo": "AtomicChat/MiniCPM5-15B-A2.5B-Uncensored-GGUF",
+   "commit": "cdc47a4106408f139b57c5cb36185cd9c2696c0c",
+   "folder": "AtomicChat__MiniCPM5-15B-A2.5B-Uncensored-GGUF",
+   "files": [
+    {
+     "path": "MiniCPM5-15B-A2.5B-Uncensored-AD-Q4_K_M.gguf",
+     "size": 9301334272,
+     "sha256": "291deb09a9f341e0422fd9be8e8889ccca21e63fe2793575887c9f2dec94082d"
+    }
+   ]
+  },
+  {
+   "id": "muse-glimmer-30b-uncensored-small",
+   "label": "Muse-Glimmer 1.5 30B Uncensored (small build)",
+   "kind": "uncensored",
+   "needs_gb": 12.0,
+   "reads_images": true,
+   "note": "A 30B model squeezed hard to fit a 16 GB card. Reads images.",
+   "repo": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+   "commit": "e7a89419e5ef0e888720dd2eca9c7e76fdbfb9a2",
+   "folder": "AtomicChat__Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+   "files": [
+    {
+     "path": "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-7950M-IQ2_XXS_S.gguf",
+     "size": 7949829568,
+     "sha256": "0caea143a0a77ed5ddce4221e2de6d09802fe788ec6647052108eae297cc15e6"
+    },
+    {
+     "path": "mmproj-Muse-Glimmer-1.5-30B-Uncensored-BF16.gguf",
+     "size": 3852786720,
+     "sha256": "96ae317bb6741636efe642451abe709c223b6d435977b0ba3134e0483ad2f057"
+    }
+   ]
+  },
+  {
+   "id": "lfm2.5-24b-uncensored",
+   "label": "LFM2.5 24B Uncensored",
+   "kind": "uncensored",
+   "needs_gb": 15.6,
+   "reads_images": false,
+   "note": "Fast for its size.",
+   "repo": "AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+   "commit": "b0f357bb729bcf03269e7f138cd4d30060515dee",
+   "folder": "AtomicChat__LFM2.5-24B-A2B-Uncensored-GGUF",
+   "files": [
+    {
+     "path": "LFM2.5-24B-A2B-Uncensored-AD-Q4_K_M.gguf",
+     "size": 15359771360,
+     "sha256": "17a5de7f9718d8f6133ef08579d35845dd69bb51f329204ead0fc0ee97a75a41"
+    }
+   ]
+  },
+  {
+   "id": "muse-glimmer-30b-uncensored",
+   "label": "Muse-Glimmer 1.5 30B Uncensored",
+   "kind": "uncensored",
+   "needs_gb": 20.1,
+   "reads_images": true,
+   "note": "The full build. Passed the hard persistent-job test. Reads images.",
+   "repo": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+   "commit": "e7a89419e5ef0e888720dd2eca9c7e76fdbfb9a2",
+   "folder": "AtomicChat__Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+   "files": [
+    {
+     "path": "Muse-Glimmer-1.5-30B-Uncensored-Q4_K_M.gguf",
+     "size": 16935316192,
+     "sha256": "8550cacbb313e343263de526873a3b2300da712b92e7600be4e3b1301c7381a3"
+    },
+    {
+     "path": "mmproj-Muse-Glimmer-1.5-30B-Uncensored-BF16.gguf",
+     "size": 3852786720,
+     "sha256": "96ae317bb6741636efe642451abe709c223b6d435977b0ba3134e0483ad2f057"
+    }
+   ]
+  },
+  {
+   "id": "inkling-2-mini-uncensored",
+   "label": "Inkling 2 Mini Uncensored",
+   "kind": "uncensored",
+   "needs_gb": 17.6,
+   "reads_images": true,
+   "note": "Reads images.",
+   "repo": "AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
+   "commit": "2e6b4ff97f7db71b30bf472fb76d7bf66b60f9c8",
+   "folder": "AtomicChat__Inkling-2-Mini-Uncensored-GGUF",
+   "files": [
+    {
+     "path": "Inkling-2-Mini-Uncensored-AD-Q4_K.gguf",
+     "size": 16525559776,
+     "sha256": "36e99f1f56ca33cb356f19d7e3822938f65af1cde978ad13170238928d4c955f"
+    },
+    {
+     "path": "mmproj-Inkling-2-Mini-Uncensored-F16.gguf",
+     "size": 639348448,
+     "sha256": "5a72e0b6e2bef13c3f455f4edb85df0c752b92ff76ab46af879eae088163efe6"
+    }
+   ]
+  },
+  {
+   "id": "inkling-2-mini",
+   "label": "Inkling 2 Mini",
+   "kind": "stock",
+   "needs_gb": 17.6,
+   "reads_images": true,
+   "note": "The stock model the uncensored one was made from.",
+   "repo": "unsloth/Inkling-2-Mini-GGUF",
+   "commit": "8078d149286eec7193795413b9e0643da6d11fa1",
+   "folder": "unsloth__Inkling-2-Mini-GGUF",
+   "files": [
+    {
+     "path": "Inkling-2-Mini-UD-Q4_K_M.gguf",
+     "size": 16610544608,
+     "sha256": "78fcedcf93c5d1bfe83e225513b71392bb52259be0eaa5f8899c856a2e5834ae"
+    },
+    {
+     "path": "mmproj-F16.gguf",
+     "size": 639348160,
+     "sha256": "3bff75ffeb2d6e0371ba7bd42e30d26a7d98aea681fa44b03b5a20891cfa2c5f"
+    }
+   ]
+  },
+  {
+   "id": "gemma-4-31b-heretic",
+   "label": "Gemma 4 31B Heretic",
+   "kind": "uncensored",
+   "needs_gb": 21.7,
+   "reads_images": false,
+   "note": "Google's Gemma 4 with refusals removed by a third party.",
+   "repo": "mradermacher/gemma-4-31B-it-heretic-GGUF",
+   "commit": "e7af550f408ef0d55644cd0bf65a188c738c6104",
+   "folder": "mradermacher__gemma-4-31B-it-heretic-GGUF",
+   "files": [
+    {
+     "path": "gemma-4-31B-it-heretic.Q4_K_M.gguf",
+     "size": 18687058048,
+     "sha256": "837b6b70eb6e27107201972e11c59e53f2d00d299b2efe6b658786886ad56187"
+    }
+   ]
+  },
+  {
+   "id": "qwen4-35b-uncensored",
+   "label": "Qwen 4 35B Uncensored",
+   "kind": "uncensored",
+   "needs_gb": 24.0,
+   "reads_images": true,
+   "note": "The one most of the testing was done with. Reads images.",
+   "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+   "commit": "4facfd43a2c7e86ceca5197a7a20f86cee0939b5",
+   "folder": "AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF",
+   "files": [
+    {
+     "path": "Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf",
+     "size": 24496398624,
+     "sha256": "0348b2cef11d8364a3c24da4ff85bcedda56e1d2bf32a8c6920f3045b107eb82"
+    },
+    {
+     "path": "Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00002-of-00002.gguf",
+     "size": 14080315584,
+     "sha256": "4efe6316660dd33f098820555c7f94b5c4d8c895421185b228314be08c8fd651"
+    },
+    {
+     "path": "mmproj-Qwen4-35B-A3B-F16.gguf",
+     "size": 899283104,
+     "sha256": "2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855"
+    }
+   ]
+  },
+  {
+   "id": "qwen4-35b",
+   "label": "Qwen 4 35B",
+   "kind": "stock",
+   "needs_gb": 23.7,
+   "reads_images": true,
+   "note": "The stock model the uncensored one was made from.",
+   "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+   "commit": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+   "folder": "unsloth__Qwen4-35B-A3B-GGUF",
+   "files": [
+    {
+     "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+     "size": 23664328800,
+     "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+    },
+    {
+     "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+     "size": 11520258240,
+     "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    },
+    {
+     "path": "mmproj-F16.gguf",
+     "size": 899283200,
+     "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+    }
+   ]
+  },
+  {
+   "id": "nemochonk-95b-uncensored",
+   "label": "NemoChonk Nano 95B Uncensored (preview)",
+   "kind": "uncensored",
+   "needs_gb": 29.0,
+   "reads_images": true,
+   "note": "The biggest: needs a 32 GB card. Reads images.",
+   "repo": "AtomicChat/NemoChonk-Nano-95B-A7B-Uncensored-GGUF",
+   "commit": "2d97c7fa3125be8cd9be881d815518bfcdbe8d71",
+   "folder": "AtomicChat__NemoChonk-Nano-95B-A7B-Uncensored-GGUF",
+   "files": [
+    {
+     "path": "NemoChonk-Nano-95B-A7B-Preview-Uncensored-IQ2_XXS/NemoChonk-Nano-95B-A7B-Preview-Uncensored-IQ2_XXS.gguf",
+     "size": 28946523744,
+     "sha256": "d1bcabf719aac75f2a6b6c5fe3a034ef9d1a925d4415ac73fd12ba594c8dd986"
+    },
+    {
+     "path": "mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf",
+     "size": 3375478720,
+     "sha256": "89b57b7d5c2a9b0085b7ea87cef42567d34dcf51c0918cce0d7f29bcd18fc4fd"
+    }
+   ]
+  }
+ ]
+}

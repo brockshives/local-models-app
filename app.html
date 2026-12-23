@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Models</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1a1b1e; --side: #141517; --surface: #24262b; --surface2: #2c2f35; --line: #34373e; --line2: #44484f;
+    --text: #eceef2; --dim: #9aa0ab; --faint: #6c727d; --accent: #6aa9ff; --good: #37c978; --warn: #f0b547; --bad: #f0605d;
+    --think: #c9a27e; --violet: #8b6cf6; --teal: #1fb5a3; --blue: #3b82f6; --grey: #7b8494;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14.5px/1.5 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .app { display: flex; height: 100%; }
+
+  /* ---- sidebar ---- */
+  .side { width: 268px; flex: none; background: var(--side); border-right: 1px solid #22242a; display: flex; flex-direction: column; padding: 12px 10px 10px; transition: margin-left .18s; }
+  body.noside .side { margin-left: -268px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 12px; font-size: 17px; font-weight: 650; letter-spacing: .2px; }
+  .logo { width: 22px; height: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  .logo i { border-radius: 3px; } .logo i:nth-child(1) { background: var(--violet); } .logo i:nth-child(2) { background: var(--teal); }
+  .logo i:nth-child(3) { background: var(--blue); } .logo i:nth-child(4) { background: var(--bad); }
+  .navbtn { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border-radius: 9px; text-align: left; color: var(--text); }
+  .navbtn:hover { background: #1f2126; }
+  .sechead { color: var(--faint); font-size: 12px; padding: 16px 10px 6px; }
+  .recents { flex: 1; overflow-y: auto; min-height: 60px; margin: 0 -4px; padding: 0 4px; }
+  .recent { display: flex; align-items: center; gap: 6px; width: 100%; padding: 7px 10px; border-radius: 9px; text-align: left; color: #cfd3da; }
+  .recent span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recent:hover { background: #1f2126; } .recent.on { background: #282b31; color: var(--text); }
+  .recent .x { opacity: 0; color: var(--faint); padding: 0 2px; border-radius: 5px; } .recent:hover .x { opacity: 1; } .recent .x:hover { color: var(--bad); }
+  .pc { margin-top: 10px; padding: 12px 12px 10px; border-radius: 12px; background: #1a1c20; border: 1px solid #25282e; font-size: 12.5px; }
+  .pc .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: var(--dim); }
+  .pc .row b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pc .bar { height: 5px; border-radius: 3px; background: #2a2d33; overflow: hidden; margin: 4px 0 9px; }
+  .pc .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .5s; }
+  .pc .bar i.hot { background: var(--warn); } .pc .bar i.full { background: var(--bad); }
+  .pc .loaded { margin-top: 2px; padding-top: 9px; border-top: 1px solid #272a30; display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--dim); }
+  .pc .loaded b { color: var(--text); font-weight: 600; }
+  .link { color: var(--accent); font-size: 12.5px; } .link:hover { text-decoration: underline; }
+
+  /* ---- main ---- */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-bottom: 1px solid #23252a; min-height: 50px; }
+  .iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--dim); }
+  .iconbtn:hover { background: var(--surface); color: var(--text); }
+  .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .scroll { flex: 1; overflow-y: auto; padding: 22px 24px 8px; }
+  .col { max-width: 860px; margin: 0 auto; }
+  .empty { text-align: center; padding: 9vh 0 0; }
+  .empty h1 { font-size: 28px; font-weight: 600; margin: 0 0 6px; letter-spacing: .2px; }
+  .empty p { color: var(--dim); margin: 0 0 26px; }
+  .starts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; max-width: 700px; margin: 0 auto; }
+  .start { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #1e2024; color: #d6dae1; text-align: left; line-height: 1.4; }
+  .start:hover { border-color: var(--line2); background: var(--surface); }
+
+  .item { margin: 0 0 22px; }
+  .you { display: flex; flex-direction: column; align-items: flex-end; }
+  .you .bubble { max-width: 78%; background: var(--surface2); border-radius: 16px; padding: 10px 15px; white-space: pre-wrap; word-break: break-word; }
+  .you .pics { display: flex; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .pic { max-width: 220px; max-height: 160px; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  .who { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--dim); margin-bottom: 6px; font-weight: 600; }
+  .who .dot { width: 9px; height: 9px; border-radius: 3px; background: var(--grey); }
+  .tag { font-size: 10px; font-weight: 700; letter-spacing: .5px; padding: 1px 7px; border-radius: 999px; background: #20382b; color: #7fe0a8; }
+  .tag.unc { background: #47201f; color: #ff9d98; } .tag.found { background: #2a2f3a; color: #aeb9cc; } .tag.fast { background: #3d3212; color: #ffd98a; }
+  .think { margin: 2px 0 8px; }
+  .think .thead { display: inline-flex; align-items: center; gap: 7px; color: var(--think); font-size: 13.5px; cursor: pointer; user-select: none; }
+  .think .thead .chev { transition: transform .15s; width: 14px; height: 14px; } .think.open .thead .chev { transform: rotate(90deg); }
+  .think .tbody { margin: 6px 0 0 2px; padding: 2px 0 2px 14px; border-left: 2px solid #3a332c; color: #a99783; font: italic 13.5px/1.55 "Segoe UI", sans-serif; white-space: pre-wrap; word-break: break-word; }
+  .think.live .tbody { max-height: 178px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .spin { display: inline-block; animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; transform: scale(.8); } }
+  .tool { margin: 3px 0; font: 13px/1.5 var(--mono); }
+  .tool .trow { display: flex; align-items: baseline; gap: 9px; cursor: pointer; }
+  .tool .dotc { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; transform: translateY(-1px); }
+  .tool.s-done .dotc { background: var(--good); } .tool.s-failed .dotc, .tool.s-denied .dotc { background: var(--bad); }
+  .tool.s-running .dotc { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; } .tool.s-asking .dotc, .tool.s-setup .dotc { background: var(--warn); }
+  .tool .tline { color: #dfe3ea; word-break: break-word; } .tool .tsecs { color: var(--faint); font-size: 12px; white-space: nowrap; }
+  .tool .tsum { color: var(--faint); margin: 0 0 0 17px; word-break: break-word; }
+  .tool pre { margin: 6px 0 8px 17px; padding: 10px 12px; border-radius: 8px; background: #141518; border: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto; color: #b8bfca; font: 12.5px/1.5 var(--mono); }
+  .tool .pic { margin: 6px 0 8px 17px; max-width: 520px; max-height: 340px; }
+  .askbox { margin: 8px 0 10px 17px; padding: 12px 14px; border-radius: 12px; background: #2b2616; border: 1px solid #5a4a1c; font: 14px/1.5 "Segoe UI", sans-serif; max-width: 640px; }
+  .askbox b { color: #ffe2a0; } .askbox .btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .askbox ol { margin: 8px 0 4px; padding-left: 20px; } .askbox li { margin: 5px 0; } .askbox code { font: 12.5px var(--mono); background: #17181b; padding: 1px 6px; border-radius: 5px; }
+  .btn { padding: 7px 14px; border-radius: 9px; background: var(--surface2); border: 1px solid var(--line2); font-size: 13.5px; }
+  .btn:hover { border-color: #5b606a; } .btn.yes { background: var(--good); border-color: var(--good); color: #062a14; font-weight: 650; }
+  .btn.no { color: #ffb0ad; } .btn.small { padding: 4px 10px; font-size: 12.5px; }
+  .btn.danger { background: #b3403d; border-color: #b3403d; color: #fff; font-weight: 650; } .btn.danger:hover { background: #c64a47; }
+  .modal .mi { padding: 7px 4px; cursor: pointer; } .modal .mi:hover { background: none; } .modal .mi .s { word-break: break-all; }
+  .modal .fine { color: var(--faint); font-size: 12.5px; line-height: 1.45; margin: 12px 0 0; } .modal ul { margin: 8px 0; padding-left: 20px; color: #cfd3da; } .modal li { margin: 4px 0; }
+  .note { color: var(--dim); font-style: italic; margin: 6px 0; font-size: 13.5px; }
+  .err { margin: 8px 0; padding: 10px 14px; border-radius: 10px; background: #33191a; border: 1px solid #6b2a2b; color: #ffc4c1; white-space: pre-wrap; word-break: break-word; }
+  .foot { display: flex; align-items: center; gap: 4px; margin-top: 6px; color: var(--faint); font-size: 12px; }
+  .foot .iconbtn { width: 28px; height: 28px; } .foot svg { width: 15px; height: 15px; } .foot .stats { margin-left: 6px; }
+  .md { font-size: 15px; line-height: 1.62; word-break: break-word; }
+  .md h2, .md h3, .md h4 { margin: 16px 0 6px; font-size: 16px; } .md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+  .md p { margin: 9px 0; } .md ul, .md ol { margin: 9px 0; padding-left: 24px; } .md li { margin: 3px 0; }
+  .md code { font: 13px var(--mono); background: #131417; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+  .md pre { margin: 10px 0; padding: 11px 13px; border-radius: 9px; background: #131417; border: 1px solid var(--line); overflow: auto; font: 13px/1.5 var(--mono); }
+  .md pre code { border: 0; padding: 0; background: none; }
+  .md table { margin: 10px 0; border-collapse: collapse; } .md th, .md td { padding: 5px 14px 5px 0; border-bottom: 1px solid var(--line); text-align: left; word-break: normal; overflow-wrap: break-word; }
+  .md a { color: var(--accent); } .md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+  .queued { opacity: .55; } .queued .bubble::after { content: "  (it reads this next)"; color: var(--dim); font-size: 12px; }
+
+  /* ---- composer ---- */
+  .dock { padding: 0 24px 12px; }
+  .banner { max-width: 860px; margin: 0 auto 8px; padding: 8px 13px; border-radius: 10px; background: #2b2616; border: 1px solid #5a4a1c; color: #ffe2a0; font-size: 13px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  .working { max-width: 860px; margin: 0 auto 8px; color: var(--think); font-size: 13.5px; display: flex; gap: 10px; align-items: center; min-height: 20px; }
+  .working .muted { color: var(--faint); }
+  .box { max-width: 860px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 10px 10px 8px 12px; }
+  .box:focus-within { border-color: var(--line2); }
+  .attached { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 2px 8px; }
+  .attached .chipf { display: flex; align-items: center; gap: 6px; background: var(--surface2); border-radius: 9px; padding: 4px 8px; font-size: 12.5px; }
+  .attached img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; }
+  .boxrow { display: flex; align-items: flex-end; gap: 6px; }
+  textarea { flex: 1; resize: none; border: 0; outline: 0; background: none; color: var(--text); font: 15px/1.5 "Segoe UI", sans-serif; padding: 6px 4px; max-height: 240px; min-height: 34px; }
+  textarea::placeholder { color: var(--faint); }
+  .round { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--dim); flex: none; }
+  .round:hover { background: var(--surface2); color: var(--text); }
+  .round.send { background: var(--accent); color: #0b1a30; } .round.send:hover { background: #86baff; } .round.send:disabled { background: var(--surface2); color: var(--faint); cursor: default; }
+  .round.stop { background: #40292a; color: #ffb0ad; } .round.mic.on { background: #4a1f1f; color: #ffb0ad; }
+  .under { max-width: 860px; margin: 7px auto 0; display: flex; flex-direction: column; gap: 5px; }
+  .hint { color: var(--faint); font-size: 12.5px; line-height: 1.4; padding: 0 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .chips { display: flex; gap: 6px; justify-content: flex-end; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 9px; color: #d6dae1; font-size: 13px; }
+  .chip:hover, .chip.on { background: var(--surface); } .chip .dim { color: var(--dim); } .chip svg { width: 13px; height: 13px; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 3px; }
+
+  /* ---- menus ---- */
+  .menu { position: fixed; z-index: 50; min-width: 300px; max-width: 500px; max-height: 93vh; overflow-y: auto; background: #26282d; border: 1px solid #3b3e45; border-radius: 14px; padding: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+  .mi { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 9px; text-align: left; }
+  .mi.half { display: inline-flex; width: 50%; vertical-align: top; padding: 6px 10px; font-size: 13.5px; }
+  .mi.god.lit { background: #3a1f20; } .mi.god.lit:hover { background: #47201f; }
+  .check { margin: 7px 0; font: 13px/1.5 var(--mono); }
+  .check .trow { display: flex; align-items: baseline; gap: 9px; cursor: pointer; }
+  .check .dotc { width: 8px; height: 8px; border-radius: 2px; background: var(--violet); flex: none; transform: translateY(-1px); }
+  .check.v-off_track .dotc, .check.v-stuck .dotc { background: var(--warn); } .check.v-finished .dotc { background: var(--good); } .check.v-unchecked .dotc { background: var(--faint); }
+  .check .tline { color: #cdbfff; word-break: break-word; } .check.v-off_track .tline, .check.v-stuck .tline { color: #ffe2a0; } .check.v-finished .tline { color: #9be8bd; } .check.v-unchecked .tline { color: var(--dim); }
+  .check .tsum { color: var(--dim); margin: 0 0 0 17px; word-break: break-word; }
+  .jobbar { max-width: 860px; margin: 0 auto 8px; padding: 8px 13px; border-radius: 10px; background: #221f33; border: 1px solid #453b7a; color: #d9d2ff; font-size: 13px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  .jobbar.ended { background: #1e2024; border-color: var(--line); color: var(--dim); } .jobbar b { color: #fff; font-weight: 600; } .jobbar.ended b { color: var(--text); }
+  .jobbar .btns { display: flex; gap: 6px; flex: none; }
+  .chip.lit { color: #d9d2ff; } .chip.lit .dot { background: var(--violet); } .chip .dot.idle { background: #4a4e57; }
+  .tag.god { background: #47201f; color: #ff9d98; }
+  .mi:hover, .mi.hot { background: #33363d; } .mi.off { opacity: .45; cursor: default; }
+  .mi .txt { flex: 1; min-width: 0; } .mi .l { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .mi .s { color: var(--dim); font-size: 12.5px; line-height: 1.35; margin-top: 1px; }
+  .mi .r { color: var(--dim); font-size: 13px; white-space: nowrap; } .mi .check { color: var(--accent); } .mi .chev { color: var(--dim); width: 15px; height: 15px; }
+  .mi .dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .msep { height: 1px; background: #3a3d44; margin: 6px 8px; }
+  .mi .s2 { color: #c3c8d1; margin-top: 3px; } .mi .r.no { color: #ff9d98; }
+  .minfo { margin: 2px 2px 6px; padding: 10px 12px 9px; border-radius: 10px; background: #1c1e22; border: 1px solid #34373e; font-size: 12.5px; }
+  .minfo .mrow { display: flex; justify-content: space-between; gap: 12px; color: var(--dim); }
+  .minfo .mrow b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .minfo .mbar { height: 10px; margin: 6px 0; border-radius: 5px; background: #2a2d33; overflow: hidden; display: flex; }
+  .minfo .mbar i { display: block; height: 100%; } .minfo .mbar .used { background: var(--accent); }
+  .minfo .mbar .add { background: repeating-linear-gradient(135deg, #8b6cf6 0 6px, #6f52d6 6px 12px); } .minfo .mbar .over { background: repeating-linear-gradient(135deg, #f0605d 0 6px, #c23b38 6px 12px); }
+  .minfo .mnote { color: var(--dim); line-height: 1.4; margin-bottom: 7px; }
+  .minfo .mlegend { display: flex; align-items: center; gap: 6px; color: var(--faint); font-size: 11.5px; flex-wrap: wrap; }
+  .minfo .mlegend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 8px; } .minfo .mlegend i:first-child { margin-left: 0; }
+  .minfo .lu { background: var(--accent); } .minfo .la { background: #8b6cf6; } .minfo .lo { background: #f0605d; }
+  .mhead { color: var(--faint); font-size: 11.5px; padding: 8px 10px 3px; letter-spacing: .3px; }
+  .sw { width: 34px; height: 20px; border-radius: 999px; background: #4a4e57; position: relative; flex: none; transition: background .15s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .sw.on { background: var(--accent); } .sw.on::after { left: 16px; }
+  .modalwrap { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 60; display: flex; align-items: center; justify-content: center; }
+  .modal { width: min(620px, 92vw); background: #26282d; border: 1px solid #3b3e45; border-radius: 16px; padding: 20px 22px; }
+  .modal h3 { margin: 0 0 8px; font-size: 17px; } .modal p { color: var(--dim); margin: 6px 0 10px; }
+  .modal textarea { width: 100%; min-height: 150px; background: #1a1b1e; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+  .toast { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); background: #33363d; border: 1px solid #4a4e57; padding: 8px 16px; border-radius: 10px; z-index: 70; font-size: 13.5px; max-width: 80vw; }
+  .drop { position: absolute; inset: 0; background: rgba(106,169,255,.12); border: 2px dashed var(--accent); border-radius: 14px; z-index: 40; display: none; align-items: center; justify-content: center; font-size: 18px; pointer-events: none; }
+  ::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: #3a3d44; border-radius: 5px; border: 2px solid transparent; background-clip: content-box; }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5A8.5 8.5 0 1 1 21 12z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/></symbol>
+</svg>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span>Local Models</div>
+    <button class="navbtn" id="newchat"><svg><use href="#i-new"/></svg>New chat</button>
+    <div class="sechead">Recents</div>
+    <div class="recents" id="recents"></div>
+    <div class="pc" id="pc"></div>
+    <button class="navbtn" id="more" style="margin-top:6px"><svg><use href="#i-gear"/></svg>Settings<span style="flex:1"></span><svg class="chev" style="width:15px;height:15px;color:var(--dim)"><use href="#i-chev"/></svg></button>
+  </aside>
+  <section class="main" id="main">
+    <div class="top">
+      <button class="iconbtn" id="sidebtn" title="Show or hide the side panel"><svg><use href="#i-side"/></svg></button>
+      <div class="title" id="title">New chat</div>
+      <button class="iconbtn" id="convmenu" title="More for this conversation"><svg><use href="#i-dots"/></svg></button>
+    </div>
+    <div class="scroll" id="scroll"><div class="col" id="thread"></div></div>
+    <div class="dock">
+      <div id="banners"></div>
+      <div class="working" id="working"></div>
+      <div class="box">
+        <div class="attached" id="attached" style="display:none"></div>
+        <div class="boxrow">
+          <button class="round" id="plus" title="Add a picture or a text file"><svg><use href="#i-plus"/></svg></button>
+          <textarea id="ask" rows="1" placeholder="Message"></textarea>
+          <button class="round mic" id="mic" title="Speak instead of typing (works without the internet)"><svg><use href="#i-mic"/></svg></button>
+          <button class="round stop" id="stop" title="Stop (Esc)" style="display:none"><svg><use href="#i-stop"/></svg></button>
+          <button class="round send" id="send" title="Send (Enter)"><svg><use href="#i-send"/></svg></button>
+        </div>
+      </div>
+      <div class="under">
+        <div class="chips">
+          <button class="chip" id="chip-clear" title="Clear what a chat left behind: the conversation, files it made, its browsing"><svg><use href="#i-trash"/></svg>Clear<svg><use href="#i-down"/></svg></button>
+          <button class="chip" id="chip-persist" title="Persistent mode: for jobs that take hours or days"></button>
+          <button class="chip" id="chip-touch"></button>
+          <button class="chip" id="chip-model"></button>
+        </div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+    <div class="drop" id="drop">Drop a picture or a text file to attach it</div>
+  </section>
+</div>
+<input type="file" id="file" multiple style="display:none" accept="image/*,.txt,.md,.json,.csv,.log,.py,.ps1,.js,.ts,.html,.css,.yaml,.yml,.xml,.ini,.cfg,.bat,.cmd,.sh,.sql">
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const icon = (name, cls) => `<svg${cls ? ` class="${cls}"` : ""}><use href="#i-${name}"/></svg>`;
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const HUES = { violet: "var(--violet)", teal: "var(--teal)", blue: "var(--blue)" };
+let S = null, conv = { id: "", rev: 0, items: new Map(), order: [] };
+const nodes = new Map(), openParts = new Set(), drawn = {};
+let attachments = [], menuState = null, showHelper = false;
+
+async function api(path, body) {
+  const opts = { headers: { "X-LM-Token": TOKEN } };
+  if (body !== undefined) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  const r = await fetch(path, opts);
+  if (r.status === 403) {      // the app was restarted, so this page's pass token is stale: load the page again
+    if (Date.now() - +store.get("reloaded", 0) > 10000) { store.set("reloaded", Date.now()); location.reload(); }
+    throw new Error("forbidden");
+  }
+  return r.json();
+}
+function setHTML(el, html) { const k = el.id; if (drawn[k] !== html) { drawn[k] = html; el.innerHTML = html; return true; } return false; }
+function toast(text, ms = 3500) { document.querySelectorAll(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+const fmtSecs = s => s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : `${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h`;
+const fmtWhen = t => new Date(t * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+// ---- markdown (small and safe: everything is escaped first) ----
+function md(src) {
+  const inline = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,;:!?]|$)/g, "$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  const lines = String(src || "").replace(/\r/g, "").split("\n");
+  let out = "", i = 0, para = [];
+  const flush = () => { if (para.length) { out += `<p>${inline(para.join(" "))}</p>`; para = []; } };
+  while (i < lines.length) {
+    const line = lines[i];
+    if (/^\s*```/.test(line)) { flush(); const code = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]); i++; out += `<pre><code>${esc(code.join("\n"))}</code></pre>`; continue; }
+    if (/^\s*$/.test(line)) { flush(); i++; continue; }
+    let m;
+    if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flush(); const n = Math.min(4, m[1].length + 1); out += `<h${n}>${inline(m[2])}</h${n}>`; i++; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flush(); out += "<hr>"; i++; continue; }
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      flush(); const rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++].trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim()));
+      const body = rows.filter(r => !r.every(c => /^:?-+:?$/.test(c)));
+      out += "<table>" + body.map((r, n) => "<tr>" + r.map(c => n === 0 && rows.length > body.length ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</table>"; continue;
+    }
+    if (/^\s*([-*•]|\d+[.)])\s+/.test(line)) {
+      flush(); const ordered = /^\s*\d+[.)]\s+/.test(line), items = [];
+      while (i < lines.length && (/^\s*([-*•]|\d+[.)])\s+/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && items.length))) {
+        if (/^\s*([-*•]|\d+[.)])\s+/.test(lines[i])) items.push(lines[i].replace(/^\s*([-*•]|\d+[.)])\s+/, "")); else items[items.length - 1] += " " + lines[i].trim();
+        i++;
+      }
+      out += `<${ordered ? "ol" : "ul"}>` + items.map(t => `<li>${inline(t)}</li>`).join("") + `</${ordered ? "ol" : "ul"}>`; continue;
+    }
+    para.push(line.trim()); i++;
+  }
+  flush();
+  return out;
+}
+
+// ---- models and settings ----
+const modelById = id => (S && S.models.find(m => m.id === id)) || null;
+const current = () => modelById(S.settings.model) || { id: S.settings.model, label: S.settings.model, kind: "stock" };
+const hue = m => HUES[m.hue] || "var(--grey)";
+const tagOf = m => m.kind === "uncensored" ? '<span class="tag unc">UNCENSORED</span>' : (m.group === "tuned" ? '<span class="tag">STOCK</span>' : "");
+async function setSetting(patch) {
+  const r = await api("/api/settings", patch);
+  if (!r.ok) toast(r.error || "That could not be changed.");
+  await tick(); refreshMenu();
+}
+const TOUCH = {
+  chat: { label: "Just chat", sub: "It cannot open, click or change anything." },
+  // Named for what it leaves out. It was "Private browser", which read as "browse privately" and nothing more; he expected his
+  // programs and files to stay available (2026-12-21). That combination is My real PC with its private-browser switch.
+  private: { label: "Browser only", sub: "A private browser with none of your logins. No files, no programs." },
+  sandbox: { label: "Sandbox computer", sub: "A separate Linux computer inside this PC. It cannot see your files, programs or logins." },
+  pc: { label: "My real PC", sub: "Your own Chrome with your logins, your programs and your files." },
+};
+function accessSentence() {
+  const s = S.settings, m = current(), bits = [];
+  if (s.touch === "chat") bits.push(s.chat_folder ? `can read ${s.chat_folder}${s.chat_folder_write ? " and change files there" : ""}` : "cannot touch anything");
+  if (s.touch === "private") bits.push("can use a private browser (none of your logins) and nothing else on this PC");
+  if (s.touch === "sandbox") bits.push("works inside the sandbox computer: its own browser and command line and the internet, nothing of yours");
+  if (s.touch === "pc") {
+    const can = [];
+    if (s.pc_chrome) can.push(s.pc_private ? "a private browser (none of your logins)" : "your Chrome, signed in as you");
+    if (s.pc_commands) can.push("PowerShell and your programs");
+    if (s.pc_files) can.push("your files");
+    if (s.pc_desktop) can.push("the mouse and keyboard in any program");
+    if (s.pc_screen && m.eyes) can.push("a look at your screen");
+    bits.push(can.length ? "can use " + can.join(", ") : "has My real PC selected with everything switched off");
+  }
+  const acts = s.touch !== "chat" || (s.chat_folder && s.chat_folder_write);
+  const off = mayRows().filter(r => !mayOn(r[0])).map(r => r[3]);
+  return `${m.label} ${bits.join("")}.` + (acts ? (s.ask ? " It asks before it acts." : s.ask_risky !== false ? " It acts without asking, except sign-ins, sending and deleting." : " It acts without asking, even for sign-ins, sending and deleting.") +
+    (s.touch !== "chat" ? (off.length ? ` Not allowed: ${off.join(", ")}.` : " Everything is allowed, buying too.") : "") : "") + (s.persistent ? " Persistent mode is on." : "");
+}
+// What it is allowed to do at all: [setting, label, what it covers, short word for the line under the box, My real PC only]
+const MAY = [
+  ["may_signin", "Sign in to accounts", "Signing in, choosing an account, typing a password. Off: it stops at every sign-in page.", "signing in"],
+  ["may_send", "Send messages and posts", "Chat messages, comments, replies and posts. Off: it writes nothing to other people.", "messages"],
+  ["may_email", "Send email", "Gmail, Outlook and other mail, and mail sent by a command. Off: it can read mail but not send any.", "email"],
+  ["may_download", "Download files", "Saving files from the web onto this PC. Off: it can read pages but saves nothing from them.", "downloads"],
+  ["may_delete", "Delete things", "Delete and Remove buttons, and commands that delete files. Off: nothing is removed.", "deleting"],
+  ["may_install", "Install programs", "On your PC: winget, pip, installers and the like, and saving program files. In the sandbox: packages from Ubuntu's own archive. Off: nothing is installed or removed that way.", "installing", "cmd"],
+  ["may_system", "Change Windows settings", "The registry, scheduled tasks, services, the firewall, shutting down. Off: Windows is left as it is.", "Windows settings", "pc"],
+  ["allow_purchases", "Buy things", "Buy, Pay, Checkout, Add to cart, Place order. Off: it never clicks them. On: it may, and still asks you each time.", "buying"],
+  ["may_human", "Pass human checks", "CAPTCHAs, \"Verify you are human\", \"Just a moment...\". Off: the app stops there, hands the check to you, and refuses a model's own try to click through (you see the try). On: the app steps aside and the model does what it decides; the app gives it nothing that fools or solves a check, so most will still stop it. Not part of God mode.", "human checks"],
+];
+const mayRows = () => MAY.filter(r => !r[4] || (S.settings.touch === "pc" && S.settings.pc_commands) || (r[4] === "cmd" && S.settings.touch === "sandbox"));
+const mayOn = key => key === "allow_purchases" || key === "may_human" ? !!S.settings[key] : S.settings[key] !== false;
+
+// ---- menus with fly-outs ----
+function closeMenus() { document.querySelectorAll(".menu").forEach(m => m.remove()); document.querySelectorAll(".chip.on").forEach(c => c.classList.remove("on")); menuState = null; }
+function menuPanel(items, level) {
+  const el = document.createElement("div"); el.className = "menu"; el.dataset.level = level;
+  items.forEach((it, index) => {
+    if (it.sep) { el.insertAdjacentHTML("beforeend", '<div class="msep"></div>'); return; }
+    if (it.head) { el.insertAdjacentHTML("beforeend", `<div class="mhead">${esc(it.head)}</div>`); return; }
+    if (it.html !== undefined) { el.insertAdjacentHTML("beforeend", it.html); return; }      // an information block, not a choice
+    const b = document.createElement("button"); b.className = "mi" + (it.off ? " off" : "") + (it.cls ? " " + it.cls : ""); b.dataset.i = index; if (it.id) b.dataset.id = it.id; if (it.title) b.title = it.title;
+    b.innerHTML = (it.dot ? `<span class="dot" style="background:${it.dot}"></span>` : "") +
+      `<span class="txt"><span class="l">${esc(it.label)}${it.tag || ""}</span>${it.sub ? `<div class="s">${esc(it.sub)}</div>` : ""}${it.sub2 ? `<div class="s s2">${esc(it.sub2)}</div>` : ""}</span>` +
+      (it.right ? `<span class="r${it.bad ? " no" : ""}">${esc(it.right)}</span>` : "") + (it.checked ? icon("check", "check") : "") +
+      (it.sw !== undefined ? `<span class="sw${it.sw ? " on" : ""}"></span>` : "") + (it.fly ? icon("chev", "chev") : "");
+    b.onclick = async e => {
+      e.stopPropagation();
+      if (it.off) return;
+      if (it.fly) { openFly(b, it, level); return; }
+      if (it.on) { const keep = it.keep || it.sw !== undefined; if (!keep) closeMenus(); await it.on(); if (keep) refreshMenu(); }
+    };
+    el.appendChild(b);
+  });
+  el.onclick = e => e.stopPropagation();
+  return el;
+}
+function openMenu(anchor, build, where) {
+  const again = menuState && menuState.anchor === anchor;
+  closeMenus();
+  if (again) return;
+  anchor.classList.add("on");
+  menuState = { anchor, build, where, flyId: null };
+  drawMenu();
+}
+function drawMenu() {
+  if (!menuState) return;
+  document.querySelectorAll(".menu").forEach(m => m.remove());
+  const { anchor, build, where } = menuState, panel = menuPanel(build(), 0), r = anchor.getBoundingClientRect();
+  document.body.appendChild(panel);
+  const w = panel.offsetWidth, h = panel.offsetHeight;
+  if (where === "right") { panel.style.left = Math.min(r.right + 8, innerWidth - w - 8) + "px"; panel.style.top = Math.max(8, Math.min(r.bottom - h, innerHeight - h - 8)) + "px"; }
+  else if (where === "below") { panel.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + "px"; panel.style.top = (r.bottom + 6) + "px"; }
+  else { panel.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + "px"; panel.style.top = Math.max(8, r.top - h - 8) + "px"; }
+  if (menuState.flyId) { const b = panel.querySelector(`[data-id="${menuState.flyId}"]`); if (b) { const it = build().find(x => x.id === menuState.flyId); if (it) openFly(b, it, 0); } }
+}
+function openFly(button, item, level) {
+  document.querySelectorAll(".menu").forEach(m => { if (+m.dataset.level > level) m.remove(); });
+  document.querySelectorAll(".mi.hot").forEach(m => m.classList.remove("hot"));
+  if (menuState.flyId === item.id && button.dataset.opened) { menuState.flyId = null; delete button.dataset.opened; return; }
+  button.classList.add("hot"); button.dataset.opened = "1"; menuState.flyId = item.id;
+  const fly = menuPanel(item.fly(), level + 1), parent = button.closest(".menu").getBoundingClientRect();
+  document.body.appendChild(fly);
+  const w = fly.offsetWidth, h = fly.offsetHeight;
+  const left = parent.right + 6 + w <= innerWidth - 8 ? parent.right + 6 : parent.left - w - 6;
+  fly.style.left = Math.max(8, left) + "px";
+  fly.style.top = Math.max(8, Math.min(parent.bottom - h, innerHeight - h - 8)) + "px";
+}
+function refreshMenu() { if (menuState) drawMenu(); }
+document.addEventListener("click", closeMenus);
+
+// ---- what a model needs, and whether this PC has it right now ----
+// Tuned models: graphics memory measured on this PC once loaded. Found ones: an estimate from the file's size.
+const needOf = m => m.needs_gb ? { gb: m.needs_gb, measured: true } : m.size_gb ? { gb: +(m.size_gb * (m.provider === "ollama" ? 1.15 : 1.1) + 1.5).toFixed(1), measured: false } : null;
+const isLoaded = m => (S.loaded || []).some(l => l.id === m.id || "swap-" + l.id === m.id);
+const kTokens = n => n >= 1000 ? Math.round(n / 1024) + "K" : String(n);
+function gpuRoom() {
+  // Memory a pick could use: what is free now, plus what the model loaded through this app holds (it is unloaded first).
+  const g = S.sys && S.sys.gpu;
+  if (!g) return null;
+  const held = (S.loaded || []).map(l => S.models.find(m => m.id === l.id || m.id === "swap-" + l.id)).filter(Boolean);
+  const heldGb = held.reduce((sum, m) => sum + ((needOf(m) || {}).gb || 0), 0);
+  return { g, held, heldGb: Math.min(heldGb, g.used_gb), free: g.total_gb - g.used_gb, room: g.total_gb - g.used_gb + Math.min(heldGb, g.used_gb) };
+}
+function fitOf(m) {
+  const need = needOf(m), r = gpuRoom();
+  if (!need || !r) return { need, word: "", ok: true };
+  if (isLoaded(m)) return { need, word: "loaded now", ok: true };
+  const spare = r.room - need.gb;
+  return spare >= 0.5 ? { need, ok: true, word: `fits · ${spare.toFixed(1)} GB spare` } : { need, ok: false, word: `${Math.max(0.1, -spare + 0.5).toFixed(1)} GB short` };
+}
+function specLine(m) {
+  const need = needOf(m), bits = [];
+  if (need) bits.push(`${need.measured ? "Needs" : "Needs about"} ${need.gb.toFixed(1)} GB of graphics memory${need.measured ? "" : " (estimate from its file size)"}`);
+  if (m.context) bits.push(`remembers ${kTokens(m.provider === "disk" ? (m.run_context || Math.min(m.context, 32768)) : m.context)} tokens`);
+  bits.push(m.eyes ? "reads images" : "text only");
+  return bits.join(" · ");
+}
+function pcInfo() {
+  const r = gpuRoom(), m = current();
+  if (!r) return `<div class="minfo"><div class="mnote">No graphics card numbers are available, so nothing here can say whether a model fits.</div></div>`;
+  const g = r.g, f = fitOf(m), pct = (v, t) => Math.max(0, Math.min(100, 100 * v / t));
+  const other = g.used_gb - r.heldGb, add = isLoaded(m) ? r.heldGb : (f.need ? f.need.gb : 0);
+  const held = r.held.length ? `${esc(r.held.map(x => x.label).join(", "))} is loaded and holds about ${r.heldGb.toFixed(1)} GB of that. Picking another model unloads it first, so the choices below count that memory as free.` : "No model is loaded.";
+  return `<div class="minfo"><div class="mrow"><span>Graphics memory</span><b>${g.used_gb.toFixed(1)} of ${g.total_gb.toFixed(1)} GB in use · ${r.free.toFixed(1)} GB free</b></div>` +
+    `<div class="mbar"><i class="used" style="width:${pct(other, g.total_gb)}%"></i><i class="${f.ok ? "add" : "over"}" style="width:${Math.min(100 - pct(other, g.total_gb), pct(add, g.total_gb))}%"></i></div>` +
+    `<div class="mnote">${held}${S.swarm ? " The Agent Swarm is running and is using the card too." : ""}</div>` +
+    `<div class="mlegend"><i class="lu"></i>other things on this PC<i class="la"></i>${esc(m.label)}<i class="lo"></i>does not fit</div>` +
+    `<div class="mnote" style="margin:8px 0 0">A model that does not fit still runs, but part of it spills into ordinary memory and it becomes many times slower.</div></div>`;
+}
+function modelMenu() {
+  const s = S.settings, tuned = S.models.filter(m => m.group === "tuned"), found = S.models.filter(m => m.group !== "tuned");
+  const pick = m => { const f = fitOf(m); return { label: m.label, dot: hue(m), tag: tagOf(m), sub: m.blurb || m.sub, sub2: specLine(m), right: f.word, bad: !f.ok, checked: m.id === s.model, on: () => setSetting({ model: m.id }) }; };
+  const unc = S.models.filter(m => m.kind === "uncensored").sort((a, b) => ((needOf(a) || { gb: 999 }).gb) - ((needOf(b) || { gb: 999 }).gb));
+  const cardFor = gb => [4, 6, 8, 12, 16, 24, 32, 48].find(size => size >= gb + 0.6);      // the smallest common card with a little room over
+  // With no hand-tuned models (every fresh install), the model files on this PC are the top of the menu, smallest first.
+  const files = found.filter(m => m.provider === "disk").sort((a, b) => ((needOf(a) || { gb: 999 }).gb) - ((needOf(b) || { gb: 999 }).gb));
+  const top = tuned.length ? [{ head: "Tuned for this PC" }, ...tuned.map(pick)]
+    : files.length ? [{ head: "Models on this PC, smallest first" }, ...files.map(m => ({ ...pick(m), dot: "var(--grey)", tag: m.kind === "uncensored" ? '<span class="tag unc">UNCENSORED</span>' : "", sub: m.blurb || "" }))]
+    : [{ label: "No model is installed yet", sub: "Run Install.cmd in the app's folder and tick one, or put a .gguf model file in the models folder.", off: true }];
+  const items = [{ html: pcInfo() }, ...top, { sep: true },
+    { id: "think", label: "Thinking", right: s.thinking === "fast" ? "Fast" : "Think first", fly: () => [
+      { label: "Think first", sub: "Reasons for a few seconds, then answers. Better answers.", checked: s.thinking !== "fast", on: () => setSetting({ thinking: "on" }) },
+      { label: "Fast", sub: "Answers at once without thinking. Less careful.", checked: s.thinking === "fast", on: () => setSetting({ thinking: "fast" }) }] },
+    // Every model on this PC with its refusals removed, tuned or found, smallest first, with the size of graphics card each
+    // would fit on.
+    { id: "unc", label: "Uncensored models", right: String(unc.length), fly: () => unc.length ? [
+      { html: pcInfo() },
+      { head: "Refusals removed. Smallest first, with the graphics card each one would fit on" },
+      ...unc.map(m => { const f = fitOf(m), need = needOf(m), card = need ? cardFor(need.gb) : null; return {
+        label: m.label, dot: m.group === "tuned" ? hue(m) : "var(--grey)",
+        tag: m.group === "tuned" ? '<span class="tag">TUNED FOR THIS PC</span>' : `<span class="tag found">${m.provider === "disk" ? "MODEL FILE" : m.provider === "ollama" ? "OLLAMA" : m.provider === "lmstudio" ? "LM STUDIO" : "MODEL SERVER"}</span>`,
+        sub: m.blurb || m.sub, sub2: need ? specLine(m) + (card ? ` · would fit a ${card} GB card` : " · needs more than a 48 GB card") : "",
+        right: f.word, bad: !f.ok, checked: m.id === s.model, on: () => setSetting({ model: m.id }) }; })]
+      : [{ label: "No uncensored models were found", sub: "A model file whose name or folder says uncensored, abliterated or heretic shows up here by itself.", off: true }] },
+    { id: "found", label: "More models on this PC", right: String(found.length), fly: () => found.length ? [
+      { html: pcInfo() },
+      { head: "Found automatically. These start with general settings." },
+      ...found.map(m => { const f = fitOf(m); return { label: m.label, dot: "var(--grey)", tag: (m.kind === "uncensored" ? '<span class="tag unc">UNCENSORED</span>' : "") + `<span class="tag found">${m.provider === "disk" ? "MODEL FILE" : m.provider === "ollama" ? "OLLAMA" : m.provider === "lmstudio" ? "LM STUDIO" : "MODEL SERVER"}</span>`, sub: [m.blurb, m.provider === "disk" ? "in " + (m.sub || "").replace(/^Model file in /, "") : ""].filter(Boolean).join(", "), sub2: needOf(m) ? specLine(m) : "", right: f.word, bad: !f.ok, checked: m.id === s.model, on: () => setSetting({ model: m.id }) }; })]
+      : [{ label: "No other models were found", sub: "Download a GGUF model file into one of the folders below, or install one in Ollama, and it shows up here.", off: true }] },
+    { id: "find", label: "Find new models", fly: () => [
+      { label: "Look again now", sub: "The app also looks by itself every 45 seconds.", keep: true, on: async () => { const r = await api("/api/rescan", {}); toast(r.new && r.new.length ? "New: " + r.new.join(", ") : `Nothing new. ${r.count} models in all.`); await tick(); } },
+      { label: "Add a folder to look in…", sub: "For model files kept somewhere else.", keep: true, on: async () => { toast("Choose a folder in the window that opened."); const r = await api("/api/pick-folder", { for: "scan" }); if (r.path) toast("Now also looking in " + r.path); await tick(); } },
+      { head: "Folders it looks in" },
+      ...(S.folders || []).map(f => (s.scan_folders || []).includes(f) ? { label: f, right: "remove", keep: true, on: async () => { await api("/api/forget-folder", { path: f }); await tick(); } } : { label: f, off: true })] }];
+  return items;
+}
+function touchMenu() {
+  const s = S.settings, m = current();
+  const box = S.sandbox || {};
+  const items = Object.entries(TOUCH).map(([key, t]) => key === "sandbox" && !box.exists
+    ? { label: t.label, sub: "Not set up yet. Run Add the Sandbox.cmd in the app's folder.", off: true }
+    : { label: t.label, sub: t.sub, checked: s.touch === key, keep: true, on: () => setSetting({ touch: key }) });
+  items.push({ sep: true });
+  // God mode: one switch for everything except buying. Switching it off puts the switches back as they were.
+  items.push({ label: "God mode", tag: ' <span class="tag god">NO CHECKS</span>', cls: "god" + (S.god ? " lit" : ""),
+    sub: "Everything below on, and nothing asked. Buying is not part of it.",
+    title: "My real PC with every ability on, every allowed-to-do switch on and all asking off: your Chrome, programs, files, mouse and keyboard, sign-ins, messages, email, downloads, deleting, installing. Buying keeps its own switch. Switching God mode off puts every switch back the way it was.",
+    sw: !!S.god, on: async () => { await api("/api/god", { on: !S.god }); await tick(); } });
+  // My real PC: every ability is a switch right here in the menu (they used to be one click further in, where
+  // the user did not find them).
+  if (s.touch === "pc") items.push(
+    { head: "What it may use on your PC" },
+    { label: "Browser control: my Chrome", sub: s.pc_private ? "Switched to the private browser by the switch below." : "Your own Chrome, signed in as you.", title: S.chrome.helper || S.chrome.via === "helper" ? "Connected through the helper, so Chrome never asks to allow it." : "", sw: !!s.pc_chrome, on: () => setSetting({ pc_chrome: !s.pc_chrome }) },
+    { label: "Use a private browser, not my Chrome", title: "Your files and programs as usual, but the browsing happens in the clean browser: none of your logins, and nothing in your Chrome's history.", off: !s.pc_chrome, sw: !!s.pc_private && !!s.pc_chrome, on: () => setSetting({ pc_private: !s.pc_private }) },
+    { label: "Desktop control: mouse and keyboard", sub: "Moves your real mouse in any program, so hands off while it works.", title: "Any program's window: Discord, File Explorer, Settings and so on.", sw: !!s.pc_desktop, on: () => setSetting({ pc_desktop: !s.pc_desktop }) },
+    { label: "Programs and commands", title: "Runs PowerShell as you and opens programs.", sw: !!s.pc_commands, on: () => setSetting({ pc_commands: !s.pc_commands }) },
+    { label: "My files", title: "Reads and writes files. Originals are kept, so changes can be undone.", sw: !!s.pc_files, on: () => setSetting({ pc_files: !s.pc_files }) },
+    { label: "See my screen", sub: m.eyes ? "" : `${m.label} cannot read pictures, so this does nothing for it.`, title: "Can take a picture of one of your screens.", sw: !!s.pc_screen, on: () => setSetting({ pc_screen: !s.pc_screen }) });
+  // What it is allowed to do at all. Off = refused outright, not asked. Two to a row; hover for what each covers.
+  if (s.touch !== "chat") items.push({ sep: true }, { head: "What it is allowed to do  ·  off = it is refused, not asked" },
+    ...mayRows().map(([key, label, covers]) => ({ label, title: covers, cls: "half", sw: mayOn(key), on: () => setSetting({ [key]: !mayOn(key) }) })));
+  if (s.touch === "chat") items.push({ id: "folder", label: "Let it read a folder", right: s.chat_folder ? "On" : "Off", fly: () => [
+    { label: s.chat_folder ? "Choose a different folder…" : "Choose a folder…", sub: s.chat_folder || "None chosen. It then reads files in that folder only.", keep: true, on: async () => { toast("Choose a folder in the window that opened."); await api("/api/pick-folder", { for: "chat" }); await tick(); } },
+    { label: "May change files there", sub: "Off = it can read but not change anything.", sw: !!s.chat_folder_write, off: !s.chat_folder, on: () => setSetting({ chat_folder_write: !s.chat_folder_write }) },
+    { label: "Stop sharing the folder", off: !s.chat_folder, keep: true, on: () => setSetting({ chat_folder: "", chat_folder_write: false }) }] });
+  if (s.touch === "sandbox") items.push({ id: "sbox", label: "The sandbox computer", right: box.busy ? "being put back…" : box.browser ? "browser running" : "", fly: () => [
+    { html: `<div class="minfo"><div class="mnote" style="margin:0">Everything the model does here happens on a separate Linux system: browsing, downloads, installs, running things. It cannot see your Windows files, programs or logins, and it has no administrator rights there. It can reach the internet and your home network. It runs Linux programs only: a Windows .exe can be downloaded and examined, not run. It is not a full virtual machine, so treat it as a strong wall, not a perfect one.</div></div>` },
+    { label: "Watch its browser", sub: "A window showing what the sandbox's browser shows, refreshed every second.", on: () => { window.open("/sandbox/view", "sandbox-view", "width=1140,height=860"); } },
+    { label: "Open its files", sub: "Shows the sandbox's home folder in File Explorer. Looking is safe. Do not double-click a file there: that would run it on your PC.", on: async () => { const r = await api("/api/sandbox-files", {}); if (!r.ok) toast(r.error); } },
+    { label: "Reset it to new", sub: box.clean ? "Wipes everything it downloaded, installed and changed there. Takes about a minute." : "No clean copy is saved to go back to.", off: !box.clean || box.busy,
+      on: async () => { toast("Putting the sandbox back to new. About a minute…", 60000); const r = await api("/api/sandbox-reset", {}); toast(r.message || r.error, 6000); await tick(); } }] });
+  if (s.touch === "private") items.push({ id: "priv", label: "The private browser", fly: () => [
+    { label: "Forget everything it remembered", sub: "Closes it and clears its history, cookies and any sign-ins made in it.", on: async () => { const r = await api("/api/private-reset", {}); toast(r.message || r.error); } }] });
+  items.push({ sep: true }, { head: "How much it checks with you" });
+  items.push({ label: "Ask before it acts", sub: "Clicks, typing, commands and file changes wait for your OK. Reading never asks.", sw: !!s.ask, on: () => setSetting({ ask: !s.ask }) });
+  items.push({ label: "Always ask before the risky ones", sub: "Sign-ins, buying, sending, downloads, deleting and installs ask every time, unless your own message asked for them.",
+    title: "These ask even with the switch above off. A sign-in, a message or a download that you asked for in your own words goes ahead without asking.", sw: s.ask_risky !== false, on: () => setSetting({ ask_risky: s.ask_risky === false }) });
+  return items;
+}
+const HOURS = [[0, "Until the job is done"], [1, "1 hour"], [4, "4 hours"], [12, "12 hours"], [24, "1 day"], [72, "3 days"], [168, "7 days"]];
+const EVERY = [[10, "Every 10 minutes"], [20, "Every 20 minutes"], [45, "Every 45 minutes"], [90, "Every hour and a half"]];
+const hoursLabel = h => (HOURS.find(x => x[0] === h) || [0, h < 1 ? `${Math.round(h * 60)} minutes` : `${h} hours`])[1];
+function persistMenu() {
+  const s = S.settings, hours = s.persist_hours || 0, every = s.persist_check_min || 20, job = S.job;
+  return [
+    { label: "Persistent mode", cls: s.persistent ? "lit" : "", sub: "For jobs that take hours or days. The model works alone until the job is done, saves what it finds as it goes, and carries on after a restart. Anything that needs your OK while you are away is skipped and listed for you.", sw: !!s.persistent, on: () => setSetting({ persistent: !s.persistent }) },
+    { sep: true },
+    { id: "plong", label: "How long", right: hoursLabel(hours), fly: () => [
+      { label: HOURS[0][1], sub: "It stops when everything you asked for is done.", checked: !hours, on: () => setSetting({ persist_hours: 0 }) },
+      { sep: true }, { head: "Or for a set time: it keeps finding more to do until then, then reports" },
+      ...HOURS.slice(1).map(([h, label]) => ({ label, checked: hours === h, on: () => setSetting({ persist_hours: h }) }))] },
+    { label: "Supervisor", sub: "The same model looks the job over with a fresh head: is it still on the job, is it going in circles, is it really done? It sends the worker back when it stops early.", sw: s.persist_supervisor !== false, on: () => setSetting({ persist_supervisor: s.persist_supervisor === false }) },
+    { id: "pevery", label: "The supervisor looks in", right: (EVERY.find(x => x[0] === every) || [0, `every ${every} minutes`])[1].toLowerCase(), off: s.persist_supervisor === false,
+      fly: () => EVERY.map(([n, label]) => ({ label, sub: "Or every 40 actions, whichever comes first.", checked: every === n, on: () => setSetting({ persist_check_min: n }) })) },
+    { label: "Start again after Windows restarts", sub: "While a job is running, the app starts by itself when you sign in to Windows and carries the job on. Nothing is left behind once the job ends.", sw: s.persist_autostart !== false, on: () => setSetting({ persist_autostart: s.persist_autostart === false }) },
+    { sep: true },
+    { label: "Open the job folder", sub: job ? `This conversation's job: ${job.findings || 0} findings, the plan, the report, downloads.` : "This conversation has no job yet.", off: !job, on: async () => { const r = await api("/api/open-job", {}); if (!r.ok) toast(r.error); } }];
+}
+function moreMenu() {
+  return [
+    { label: "Standing instructions…", sub: S.settings.instructions ? "On: every model is given them at the start." : "Things every model should always know or do.", on: editInstructions },
+    { label: "Plain model", sub: "Leaves the app's guidance out of what a model is told (tone, do this, don't do that), so it behaves as it would outside this app. It still learns how the tools work, and the switches still apply.", sw: !!S.settings.plain, on: () => setSetting({ plain: !S.settings.plain }) },
+    { label: "Show what the model is told…", sub: "The exact instructions the chosen model gets with the current choices, word for word.", on: showPrompt },
+    { label: "Free the graphics card", sub: "Unloads the model so a game or a render gets the memory.", on: async () => { const r = await api("/api/free-gpu", {}); toast(r.message || r.error); } },
+    { sep: true },
+    { label: "Close Local Models completely", sub: "Stops the app in the background too. The Desktop shortcut starts it again.", on: async () => { await api("/api/quit", {}); document.body.innerHTML = '<div style="padding:60px;text-align:center;color:#9aa0ab">Local Models is closed. You can close this window.</div>'; } }];
+}
+function convMenu() {
+  const has = conv.order.length > 0, changed = (S.conv.changed || []).length;
+  return [
+    { label: "Save as a text file", sub: "Writes the conversation to a file and shows it in its folder.", off: !has, on: async () => { const r = await api("/api/export", {}); if (!r.ok) toast(r.error); } },
+    { label: "Undo file changes", sub: changed ? `Puts back the ${changed} file(s) this conversation changed or created.` : "This conversation has not changed any files.", off: !changed, on: async () => { const r = await api("/api/undo-files", {}); if (!r.ok) toast(r.error); await tick(); } },
+    { sep: true },
+    { label: "Remove this conversation", sub: "Takes it out of the list. It is kept on disk in a removed folder.", off: !has, on: async () => { await api("/api/remove", { id: conv.id }); await tick(); } }];
+}
+// ---- Clear: take away what a chat left behind ----
+function clearMenu() {
+  const has = conv.order.length > 0 || !!S.job;
+  return [
+    { label: "Clear this chat…", sub: has ? "The conversation, the files it made, its downloads and its browsing. You see the list first." : "This chat is empty.", off: !has, on: () => clearDialog("chat") },
+    { label: "Clear everything…", sub: "Every conversation and what each left behind, the app's logs, the private browser and the sandbox.", on: () => clearDialog("all") }];
+}
+async function clearDialog(scope) {
+  const r = await api("/api/clear-plan", { scope });
+  if (!r.ok) return toast(r.error || "That could not be looked up.");
+  const p = r.plan, all = scope === "all", mb = p.size > 1048576 ? (p.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(p.size / 1024)) + " KB";
+  const names = list => list.slice(0, 5).map(esc).join("<br>") + (list.length > 5 ? `<br>and ${list.length - 5} more` : "");
+  // "delete those for good" is remembered once chosen: he should only have to say it once
+  const opt = { made: true, maybe: true, forgood: store.get("clearForGood", "0") === "1", restore: false, history: true, private: true, sandbox: true, unload: true }, rows = [];
+  const row = (key, label, sub) => rows.push(`<button class="mi" data-opt="${key}"><span class="txt"><span class="l">${label}</span>${sub ? `<div class="s">${sub}</div>` : ""}</span><span class="sw${opt[key] ? " on" : ""}"></span></button>`);
+  if (p.made.length) row("made", `Delete the ${p.made.length} file${p.made.length === 1 ? "" : "s"} it made on this PC`, names(p.made));
+  if (p.maybe.length) { row("maybe", `Remove the ${p.maybe.length} file${p.maybe.length === 1 ? "" : "s"} its commands probably made`, names(p.maybe) + "<br>These go to the Recycle Bin: the app cannot be certain they are the model's."); row("forgood", "…and delete those for good, not to the Recycle Bin", ""); }
+  if (p.changed.length) row("restore", `Put the ${p.changed.length} file${p.changed.length === 1 ? "" : "s"} it changed back as ${p.changed.length === 1 ? "it was" : "they were"}`, names(p.changed) + "<br>Off: they keep its changes.");
+  if (p.visited.mine) row("history", `Take the ${p.visited.mine} address${p.visited.mine === 1 ? "" : "es"} it opened out of my Chrome's history`, "");
+  if (p.private_used && (all || p.visited.private)) row("private", "Clear the private browser", "Closes it and deletes everything it remembers.");
+  if (p.sandbox && (all || p.sandbox_used)) row("sandbox", all ? "Put the sandbox computer back to new" : "Clear the sandbox's downloads, files, installs and browser data", "");
+  if (p.loaded) row("unload", "Unload the model", "Its short-term memory of the chat goes with it.");
+  const what = all ? `<b>All ${p.conversations} conversation${p.conversations === 1 ? "" : "s"}</b> (${mb}): every message, the models' thinking, pictures${p.jobs ? `, ${p.jobs} job folder${p.jobs === 1 ? "" : "s"} with ${p.findings} findings, reports, PDFs and downloads` : ""}${p.removed ? `, plus ${p.removed} removed earlier and kept on disk` : ""}, and the app's logs.`
+    : `<b>This chat</b> (${mb}): its messages, the model's thinking and pictures${p.findings || p.jobs ? `, and its job folder: ${p.findings} findings, the report, PDFs and downloads` : ""}.`;
+  const wrap = document.createElement("div"); wrap.className = "modalwrap";
+  wrap.innerHTML = `<div class="modal"><h3>${all ? "Clear everything" : "Clear this chat"}</h3><p style="color:#d6dae1">${what} Deleted for good. No copy is kept anywhere.</p>${rows.join("")}
+    <p class="fine">Not reached by this: searches made while signed in to Google (those are kept in your Google account), OneDrive's online recycle bin for files that were on your Desktop or in Documents, and anything done by hand in another program. It is an ordinary delete, not a forensic wipe.</p>
+    <div class="btns"><button class="btn" data-x>Cancel</button><button class="btn danger" data-go>${all ? "Clear everything" : "Clear this chat"}</button></div></div>`;
+  document.body.appendChild(wrap);
+  wrap.onclick = async e => {
+    const sw = e.target.closest("[data-opt]");
+    if (sw) { const k = sw.dataset.opt; opt[k] = !opt[k]; sw.querySelector(".sw").classList.toggle("on", opt[k]); if (k === "forgood") store.set("clearForGood", opt[k] ? "1" : "0"); return; }
+    if (e.target === wrap || e.target.hasAttribute("data-x")) return wrap.remove();
+    if (e.target.hasAttribute("data-go")) {
+      e.target.disabled = true; e.target.textContent = "Clearing…";
+      const out = await api("/api/clear", { scope, options: { made: opt.made, maybe: !opt.maybe ? "keep" : opt.forgood ? "delete" : "recycle", restore: opt.restore, history: opt.history, private: opt.private, sandbox: opt.sandbox, unload: opt.unload } });
+      wrap.remove(); await tick();
+      if (!out.ok) return toast(out.error || "That could not be cleared.");
+      if (!(out.left || []).length) return toast(all ? "Everything is cleared." : "This chat is cleared.");
+      const note = document.createElement("div"); note.className = "modalwrap";
+      note.innerHTML = `<div class="modal"><h3>Cleared, except for this</h3><ul>${out.left.map(l => `<li>${esc(l)}</li>`).join("")}</ul><p class="fine">Done: ${esc((out.done || []).join("; ") || "nothing else")}.</p><div class="btns"><button class="btn yes" data-x>OK</button></div></div>`;
+      document.body.appendChild(note);
+      note.onclick = ev => { if (ev.target === note || ev.target.hasAttribute("data-x")) note.remove(); };
+    }
+  };
+}
+$("chip-clear").onclick = e => { e.stopPropagation(); openMenu($("chip-clear"), clearMenu); };
+async function showPrompt() {
+  const r = await api("/api/prompt", {});
+  if (!r.ok) return toast(r.error);
+  const wrap = document.createElement("div"); wrap.className = "modalwrap";
+  wrap.innerHTML = `<div class="modal" style="width:min(900px,94vw)"><h3>What ${esc(current().label)} is told</h3><p>${S.settings.plain ? "Plain model is on: only how the tools work, nothing about how to behave." : "With the current choices. Switch on Plain model in Settings to leave the guidance out."} The switches are not in here: they are applied by the app, after the model has decided what to do.</p>
+    <pre id="ptext" style="max-height:52vh;overflow:auto;white-space:pre-wrap;background:#1a1b1e;border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.5 var(--mono);color:#cfd3da"></pre>
+    <p style="margin-top:10px">Its tools: <span id="ptools"></span></p><div class="btns"><button class="btn" data-copy>Copy</button><button class="btn yes" data-x>Close</button></div></div>`;
+  document.body.appendChild(wrap);
+  wrap.querySelector("#ptext").textContent = r.text; wrap.querySelector("#ptools").textContent = (r.tools || []).join(", ") || "none";
+  wrap.onclick = async e => {
+    if (e.target === wrap || e.target.hasAttribute("data-x")) wrap.remove();
+    if (e.target.hasAttribute("data-copy")) { try { await navigator.clipboard.writeText(r.text); toast("Copied."); } catch (err) {} }
+  };
+}
+function editInstructions() {
+  const wrap = document.createElement("div"); wrap.className = "modalwrap";
+  wrap.innerHTML = `<div class="modal"><h3>Standing instructions</h3><p>Every model is given these at the start of every conversation. For example: who you are, how you like answers, things to always or never do.</p><textarea id="instr"></textarea><div class="btns"><button class="btn" data-x>Cancel</button><button class="btn yes" data-save>Save</button></div></div>`;
+  document.body.appendChild(wrap);
+  wrap.querySelector("#instr").value = S.settings.instructions || "";
+  wrap.onclick = async e => {
+    if (e.target === wrap || e.target.hasAttribute("data-x")) wrap.remove();
+    if (e.target.hasAttribute("data-save")) { await setSetting({ instructions: wrap.querySelector("#instr").value }); wrap.remove(); toast("Saved."); }
+  };
+}
+$("chip-model").onclick = e => { e.stopPropagation(); openMenu($("chip-model"), modelMenu); };
+$("chip-touch").onclick = e => { e.stopPropagation(); openMenu($("chip-touch"), touchMenu); };
+$("chip-persist").onclick = e => { e.stopPropagation(); openMenu($("chip-persist"), persistMenu); };
+$("more").onclick = e => { e.stopPropagation(); openMenu($("more"), moreMenu, "right"); };
+$("convmenu").onclick = e => { e.stopPropagation(); openMenu($("convmenu"), convMenu, "below"); };
+
+// ---- the Chrome one-time step ----
+function chromeSteps(step, part) {
+  const answer = part ? `data-part="${esc(part)}"` : "";
+  if (step === "human") return `<div class="askbox"><b>This site wants to check that a person is there.</b> The app does not pass these checks for a model. If you want this page, do the check yourself in the browser window the model is using, then press Continue. Otherwise the model is told the site is closed and goes elsewhere (in a persistent job that happens by itself after a minute and a half).
+       <div class="btns"><button class="btn yes" data-answer="retry" ${answer}>I did it, continue</button><button class="btn no" data-answer="skip" ${answer}>Skip this site</button></div></div>`;
+  if (step === "desktop") return `<div class="askbox"><b>Desktop control is switched off.</b> This needs the mouse and keyboard to work in a program's window. It moves your real mouse, so keep your hands off it while it works.
+       <div class="btns"><button class="btn yes" data-act="desktop-on" ${answer}>Switch it on and carry on</button><button class="btn no" data-answer="skip" ${answer}>Leave it off</button></div></div>`;
+  if (step === "helper") return `<div class="askbox"><b>One-time step so Chrome never asks "Allow?": add the Local Models helper to Chrome.</b>
+       <ol><li>Press <b>Open Chrome's extensions page</b>. A tab opens in your Chrome. If it does not, type <code>chrome://extensions</code> in Chrome's address bar.</li>
+       <li>Switch on <b>Developer mode</b> (top right of that page).</li>
+       <li>Press <b>Load unpacked</b> (top left) and choose this folder: <code>${esc(S.chrome.helper_dir || "")}</code></li>
+       <li>Press <b>Try again</b> here.</li></ol>
+       After that the app and Chrome find each other every time, with nothing to click, also after a restart. While a model works in a tab, Chrome shows a bar on that tab saying the helper is debugging it.
+       <div class="btns"><button class="btn" data-act="chrome-ext">Open Chrome's extensions page</button><button class="btn" data-act="chrome-copy-dir">Copy the folder path</button>` +
+    `<button class="btn yes" data-answer="retry" ${answer} data-act="${part ? "" : "chrome-retry"}">Try again</button>` +
+    `<button class="btn no" data-answer="skip" ${answer} data-act="${part ? "" : "chrome-dismiss"}">${part ? "Carry on without the browser" : "Not now"}</button></div></div>`;
+  const first = step === "allow"
+    ? `<b>Chrome is waiting for your OK.</b> When Chrome shows a box asking whether to allow remote debugging, click <b>Allow</b>, then press Try again.`
+    : `<b>One-time step: switch on Chrome's setting that lets this app drive it.</b> Chrome keeps this off until you turn it on yourself.
+       <ol><li>Press <b>Open the Chrome setting</b>. A tab opens in your Chrome. If it does not, paste <code>chrome://inspect/#remote-debugging</code> into Chrome's address bar.</li>
+       <li>On that page, tick <b>Allow remote debugging for this browser instance</b>. Chrome remembers it.</li>
+       <li>Press <b>Try again</b> here. Chrome then asks whether to allow the connection: click <b>Allow</b>.</li></ol>`;
+  return `<div class="askbox">${first}<div class="btns">` +
+    (step === "allow" ? "" : `<button class="btn" data-act="chrome-open">Open the Chrome setting</button><button class="btn" data-act="chrome-copy">Copy the address</button>`) +
+    `<button class="btn yes" data-answer="retry" ${answer} data-act="${part ? "" : "chrome-retry"}">Try again</button>` +
+    `<button class="btn no" data-answer="skip" ${answer} data-act="${part ? "" : "chrome-dismiss"}">${part ? "Carry on without the browser" : "Not now"}</button></div></div>`;
+}
+
+// ---- the conversation ----
+function renderUser(item, queued) {
+  const pics = (item.images || []).map(f => `<img class="pic" src="/img?f=${encodeURIComponent(f)}&t=${TOKEN}" alt="attached picture">`).join("");
+  return `<div class="you${queued ? " queued" : ""}">${pics ? `<div class="pics">${pics}</div>` : ""}${item.text ? `<div class="bubble">${esc(item.text)}</div>` : ""}</div>`;
+}
+function renderPart(p, item) {
+  if (p.k === "text") return `<div class="md">${md(p.text)}</div>`;
+  if (p.k === "note") return `<div class="note">${esc(p.text)}</div>`;
+  if (p.k === "check") {      // Persistent mode: the supervisor looked the job over
+    const open = openParts.has(p.id), told = p.detail || "";
+    return `<div class="check v-${esc(p.verdict)}"><div class="trow" data-toggle="${p.id}"><span class="dotc"></span><span class="tline">${esc(p.text)}</span></div>` +
+      (told ? `<div class="tsum">⎿ It told the worker: ${esc(open || told.length <= 220 ? told : told.slice(0, 220) + "…")}</div>` : "") + `</div>`;
+  }
+  if (p.k === "think") {
+    if (!p.live && !p.text.trim()) return "";
+    const open = p.live || openParts.has(p.id);
+    const text = p.live && p.text.length > 1400 ? "…" + p.text.slice(-1400) : p.text;
+    return `<div class="think${open ? " open" : ""}${p.live ? " live" : ""}"><span class="thead" data-toggle="${p.id}">${p.live ? '<span class="spin">✻</span> Thinking…' : (p.secs || 0) < 1 ? "✻ Thought for a moment" : `✻ Thought for ${fmtSecs(p.secs)}`}${icon("chev", "chev")}</span>` +
+      (open ? `<div class="tbody"><div>${esc(text.trim())}</div></div>` : "") + `</div>`;
+  }
+  if (p.k === "tool") {
+    const open = openParts.has(p.id);
+    let h = `<div class="tool s-${p.state}"><div class="trow" data-toggle="${p.id}"><span class="dotc"></span><span class="tline">${esc(p.line)}</span>` +
+      (p.secs !== undefined && p.state !== "asking" ? `<span class="tsecs">${p.secs} s</span>` : "") + `</div>`;
+    if (p.state === "asking" && p.risky) h += `<div class="askbox"><b>${esc(item.label)} wants to do this, and it is the kind of thing that changes an account or cannot be taken back</b> (a sign-in, sending, deleting, or a click that cannot be read from a label). Allow it?<div class="btns"><button class="btn yes" data-answer="yes" data-part="${p.id}">Allow this once</button><button class="btn no" data-answer="no" data-part="${p.id}">Don't allow</button></div></div>`;
+    else if (p.state === "asking") h += `<div class="askbox"><b>${esc(item.label)} wants to do this.</b> Allow it?<div class="btns"><button class="btn yes" data-answer="yes" data-part="${p.id}">Allow</button><button class="btn" data-answer="all" data-part="${p.id}">Allow everything in this reply</button><button class="btn no" data-answer="no" data-part="${p.id}">Don't allow</button></div></div>`;
+    else if (p.state === "setup") h += chromeSteps(p.setup, p.id);
+    else if (p.state === "denied") h += `<div class="tsum">⎿ ${p.blocked ? `Not done: ${esc(p.blocked === true ? "Buying things" : p.blocked)} is switched off (the access menu has the switch).` : p.away ? "Skipped: it needed your OK and nobody answered. It is on the job's waiting list." : "You did not allow this."}</div>`;
+    else if (p.summary) h += `<div class="tsum">⎿ ${esc(p.summary)}</div>`;
+    if (p.human) h += `<div class="tsum" style="color:var(--warn)">⎿ The model did this on a human-check page (Pass human checks is on, so the app did not step in).</div>`;
+    if (p.image && (open || p.name === "look_at_screen" || p.name === "browser_look")) h += `<img class="pic" src="/img?f=${encodeURIComponent(p.image)}&t=${TOKEN}" alt="picture from the tool">`;
+    if (open && p.detail) h += `<pre>${esc(p.detail)}</pre>`;
+    return h + `</div>`;
+  }
+  return "";
+}
+function renderAssistant(item, isLast) {
+  const m = modelById(item.model) || {};
+  let h = `<div class="who"><span class="dot" style="background:${hue(m)}"></span>${esc(item.label || "Model")}${item.kind === "uncensored" ? ' <span class="tag unc">UNCENSORED</span>' : ""}${item.fast ? ' <span class="tag fast">FAST</span>' : ""}</div>`;
+  h += (item.parts || []).map(p => renderPart(p, item)).join("");
+  if (item.status === "working" && !(item.parts || []).length) h += `<div class="note"><span class="spin">✻</span> ${esc((S.run && S.run.status) || "Starting")}…</div>`;
+  if (item.status === "error") h += `<div class="err">${esc(item.error || "Something went wrong.")}</div>`;
+  if (item.status === "stopped") h += `<div class="note">${esc(item.error || "Stopped.")}</div>`;
+  if (item.status !== "working") {
+    const stats = [];
+    if (item.speed) stats.push(`${item.speed} tokens a second`);
+    if (item.tokens) stats.push(`${item.tokens.toLocaleString()} tokens`);
+    if (item.ended && item.started) stats.push(fmtSecs(item.ended - item.started));
+    if (item.steps) stats.push(`${item.steps} action${item.steps === 1 ? "" : "s"}`);
+    // Not a countdown: at about 60% the engine folds the oldest steps into a short log and the job carries on.
+    if (item.context_used && item.context_size) stats.push(`working memory ${Math.max(1, Math.round(100 * item.context_used / item.context_size))}% (it tidies itself as it fills)`);
+    h += `<div class="foot"><button class="iconbtn" data-act="copy" data-item="${item.id}" title="Copy the answer">${icon("copy")}</button>` +
+      (isLast ? `<button class="iconbtn" data-act="retry" title="Try again (with whichever model is selected now)">${icon("retry")}</button>` : "") +
+      `<span class="stats">${esc(stats.join(" · "))}</span></div>`;
+  }
+  return h;
+}
+const STARTS = {
+  chat: ["Explain what a VLAN is in plain words", "Write a PowerShell script that lists the 20 biggest files in a folder", "Give me three dinner ideas with chicken and rice", "What can you do in this window?"],
+  private: ["Find today's top story on Hacker News and sum it up", "Look up this week's weather for Lincoln, Nebraska", "Find the newest stable version of Python and what changed", "Compare the specs of the RTX 5090 and RTX 5080"],
+  sandbox: ["Download the newest release of yt-dlp from GitHub, check what kind of file it is, and tell me what it does", "Install cowsay with pip and make it say hello", "Find a free tool that converts PDF to text, install it and try it on a sample PDF", "Download this file, unpack it and tell me what is inside without running it: "],
+  pc: ["Open YouTube, go to my channel and find my most popular video", "What is taking the most space on my C: drive?", "List the tabs I have open in Chrome and sum up the one about work", "Which programs start with Windows on this PC?"],
+};
+// What to try when Persistent mode is on and the model can reach the web: jobs that take hours
+const LONG_STARTS = ["Search the Chronicling America newspaper archive for every article from 1890 to 1899 that mentions Lincoln's water works. Save each one with its date, paper and a two-line summary",
+  "Go through the last 200 Hacker News front pages and list every story about running AI models locally, with points and a one-line takeaway",
+  "Read the release notes of every Python version from 3.0 on and build a table of the changes that break old code",
+  "Find every public school district in Nebraska and record its name, city and website"];
+function renderThread() {
+  const thread = $("thread"), sc = $("scroll");
+  const atBottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 90;
+  if (!conv.order.length) {
+    nodes.clear();
+    const m = current();
+    const html = `<div class="empty"><h1>Ready when you are.</h1><p>${esc(accessSentence())}</p><div class="starts">` +
+      (S.settings.persistent && S.settings.touch !== "chat" ? LONG_STARTS : STARTS[S.settings.touch]).map(t => `<button class="start" data-start="${esc(t)}">${esc(t)}</button>`).join("") + `</div></div>`;
+    if (thread.__empty !== html) { thread.innerHTML = html; thread.__empty = html; }
+    return;
+  }
+  if (thread.__empty) { thread.innerHTML = ""; thread.__empty = null; }
+  const lastId = conv.order[conv.order.length - 1];
+  const wanted = [...conv.order.map(id => "i" + id), ...((S.run && S.run.queue) || []).map((_, n) => "q" + n)];
+  for (const [key, node] of nodes) if (!wanted.includes(key)) { node.remove(); nodes.delete(key); }
+  wanted.forEach((key, index) => {
+    let node = nodes.get(key);
+    if (!node) { node = document.createElement("div"); node.className = "item"; nodes.set(key, node); }
+    if (thread.children[index] !== node) thread.insertBefore(node, thread.children[index] || null);
+    let html;
+    if (key[0] === "q") html = renderUser({ text: S.run.queue[+key.slice(1)] }, true);
+    else {
+      const item = conv.items.get(+key.slice(1));
+      if (!item) return;
+      html = item.type === "user" ? renderUser(item) : item.type === "note" ? `<div class="note">${esc(item.text)}</div>` : renderAssistant(item, item.id === lastId && !(S.run && S.run.active));
+    }
+    if (node.__html !== html) { node.innerHTML = html; node.__html = html; }
+  });
+  if (atBottom) sc.scrollTop = sc.scrollHeight;
+}
+$("thread").onclick = async e => {
+  const start = e.target.closest("[data-start]");
+  if (start) { $("ask").value = start.dataset.start; grow(); $("ask").focus(); return; }
+  const answer = e.target.closest("[data-answer]");
+  if (answer && answer.dataset.part) { answer.disabled = true; await api("/api/approve", { part: answer.dataset.part, answer: answer.dataset.answer }); tick(); return; }
+  const act = e.target.closest("[data-act]");
+  if (act) return doAct(act);
+  const toggle = e.target.closest("[data-toggle]");
+  if (toggle) { const id = toggle.dataset.toggle; openParts.has(id) ? openParts.delete(id) : openParts.add(id); renderThread(); }
+};
+async function doAct(el) {
+  const act = el.dataset.act;
+  if (act === "copy") {
+    const item = conv.items.get(+el.dataset.item);
+    const text = (item.parts || []).filter(p => p.k === "text").map(p => p.text.trim()).join("\n\n");
+    try { await navigator.clipboard.writeText(text); toast("Copied."); } catch (err) { toast("Could not copy."); }
+  } else if (act === "retry") { const r = await api("/api/retry", {}); if (!r.ok) toast(r.error); tick(); }
+  else if (act === "chrome-open") { const r = await api("/api/chrome-open-setting", {}); if (!r.ok) toast(r.error); }
+  else if (act === "chrome-copy") { try { await navigator.clipboard.writeText("chrome://inspect/#remote-debugging"); toast("Copied. Paste it into Chrome's address bar."); } catch (err) {} }
+  else if (act === "chrome-ext") { const r = await api("/api/chrome-open-extensions", {}); if (!r.ok) toast(r.error); }
+  else if (act === "chrome-copy-dir") { try { await navigator.clipboard.writeText(S.chrome.helper_dir || ""); toast("Copied. Paste it into the folder chooser's address bar."); } catch (err) {} }
+  else if (act === "chrome-show-helper") { showHelper = true; drawn.banners = null; renderChrome(); }
+  else if (act === "chrome-retry") { showHelper = false; await api("/api/chrome-connect", {}); tick(); }
+  else if (act === "desktop-on") { el.disabled = true; await api("/api/settings", { pc_desktop: true }); await api("/api/approve", { part: el.dataset.part, answer: "retry" }); tick(); }
+  else if (act === "chrome-dismiss") { showHelper = false; await api("/api/chrome-dismiss", {}); tick(); }
+  else if (act === "open-job") { const r = await api("/api/open-job", {}); if (!r.ok) toast(r.error); }
+}
+// Persistent mode: one line above the box saying how this conversation's job is doing
+function jobBar() {
+  const j = S.job;
+  if (!j) return "";
+  const last = conv.items.get(conv.order[conv.order.length - 1]) || {}, bits = [];
+  const check = j.last_check ? `check ${j.last_check.n} at ${new Date(j.last_check.t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}: ${({ on_track: "on track", off_track: "off track", stuck: "stuck", finished: "finished", unchecked: "no supervisor" })[j.last_check.verdict] || j.last_check.verdict}` : "";
+  if (j.running) {
+    bits.push(j.until ? `until ${fmtWhen(j.until)}` : "until it is done");
+    if (last.steps) bits.push(`${last.steps.toLocaleString()} actions`);
+  } else {
+    bits.push(({ done: "finished", stopped: "stopped", error: "ended on an error" })[j.status] || "not running");
+    if (j.worked_s) bits.push(`worked ${fmtSecs(j.worked_s)}`);
+    if (j.steps) bits.push(`${j.steps.toLocaleString()} actions`);
+  }
+  bits.push(`${j.findings || 0} finding${j.findings === 1 ? "" : "s"} saved`);
+  if (check) bits.push(check);
+  if (j.waiting) bits.push(`${j.waiting} skipped, waiting for you`);
+  if (!j.running && j.report) bits.push("report saved");
+  return `<div class="jobbar${j.running ? "" : " ended"}"><span>${j.running ? '<span class="spin">✻</span> ' : ""}<b>Persistent job</b> · ${esc(bits.join(" · "))}</span><span class="btns"><button class="btn small" data-act="open-job">Job folder</button></span></div>`;
+}
+$("banners").onclick = e => { const act = e.target.closest("[data-act]"); if (act) doAct(act); };
+
+// ---- side panel, chips, banners ----
+function renderSide() {
+  setHTML($("recents"), (S.history || []).map(h => `<button class="recent${h.id === conv.id ? " on" : ""}" data-conv="${esc(h.id)}">${icon("chat")}<span>${esc(h.title)}</span><i class="x" data-remove="${esc(h.id)}" title="Remove from the list">${icon("x")}</i></button>`).join("") ||
+    `<div style="color:var(--faint);padding:6px 10px;font-size:13px">Conversations you have appear here.</div>`);
+  const sys = S.sys || {}, g = sys.gpu, ram = sys.ram || {};
+  const bar = (used, total) => { const p = total ? Math.min(100, 100 * used / total) : 0; return `<div class="bar"><i class="${p > 96 ? "full" : p > 85 ? "hot" : ""}" style="width:${p.toFixed(1)}%"></i></div>`; };
+  const loaded = (S.loaded || []).map(l => { const m = S.models.find(x => x.id === l.id || x.id === "swap-" + l.id); return (m ? m.label : l.id) + (l.state !== "ready" ? " (loading)" : ""); });
+  setHTML($("pc"),
+    (g ? `<div class="row"><span>Graphics memory</span><b>${g.used_gb.toFixed(1)} / ${g.total_gb.toFixed(1)} GB</b></div>${bar(g.used_gb, g.total_gb)}
+          <div class="row"><span>Graphics card</span><b>${Math.round(g.util)}% · ${Math.round(g.temp)}° · ${Math.round(g.watts)} W</b></div>${bar(g.util, 100)}` : `<div class="row"><span>Graphics card</span><b>not found</b></div>`) +
+    `<div class="row"><span>Processor</span><b>${Math.round(sys.cpu || 0)}%</b></div>${bar(sys.cpu || 0, 100)}
+     <div class="row"><span>Memory</span><b>${(ram.used_gb || 0).toFixed(0)} / ${(ram.total_gb || 0).toFixed(0)} GB</b></div>${bar(ram.used_gb || 0, ram.total_gb || 1)}
+     <div class="loaded"><span>Loaded: <b>${esc(loaded.join(", ") || "nothing")}</b></span>${loaded.length ? '<button class="link" id="freegpu">Unload</button>' : ""}</div>`);
+  const free = $("freegpu"); if (free) free.onclick = async () => { const r = await api("/api/free-gpu", {}); toast(r.message || r.error); tick(); };
+}
+$("recents").onclick = async e => {
+  const rm = e.target.closest("[data-remove]");
+  if (rm) { e.stopPropagation(); await api("/api/remove", { id: rm.dataset.remove }); return tick(); }
+  const open = e.target.closest("[data-conv]");
+  if (open && open.dataset.conv !== conv.id) { await api("/api/open", { id: open.dataset.conv }); await tick(); $("scroll").scrollTop = $("scroll").scrollHeight; }
+};
+function renderChrome() {
+  const s = S.settings, m = current();
+  setHTML($("chip-model"), `<span class="dot" style="background:${hue(m)}"></span>${esc(m.label)} <span class="dim">${s.thinking === "fast" ? "Fast" : "Think first"}</span>${icon("down")}`);
+  setHTML($("chip-touch"), `${esc(TOUCH[s.touch].label)}${S.god ? ' <span class="tag god">GOD MODE</span>' : s.touch !== "chat" || s.chat_folder ? ` <span class="dim">${s.ask ? "asks first" : s.ask_risky !== false ? "asks for risky things" : "no asking"}</span>` : ""}${icon("down")}`);
+  $("chip-persist").classList.toggle("lit", !!s.persistent);
+  setHTML($("chip-persist"), `<span class="dot${s.persistent ? "" : " idle"}"></span>Persistent <span class="dim">${s.persistent ? (s.persist_hours ? hoursLabel(s.persist_hours).toLowerCase() : "until done") : "off"}</span>${icon("down")}`);
+  $("title").textContent = S.conv.title || "New chat";
+  $("ask").placeholder = S.run.active ? "Add something while it works (it reads it at the next step)" : s.persistent ? `Describe the long job for ${m.label}` : `Message ${m.label}`;
+  setHTML($("hint"), esc(accessSentence()) + " Local models can be wrong.");
+  const banners = [], g = S.sys && S.sys.gpu, isLoaded = (S.loaded || []).some(l => l.id === m.id || "swap-" + l.id === m.id);
+  if (S.swarm) banners.push("The Agent Swarm is running and is using the graphics card, so a model here will be slow or may not fit. Stop the swarm in its own window first.");
+  else if (g && m.needs_gb && !isLoaded && !(S.loaded || []).length && g.total_gb - g.used_gb < m.needs_gb - 1)
+    banners.push(`Only ${(g.total_gb - g.used_gb).toFixed(1)} GB of graphics memory is free and ${m.label} needs about ${m.needs_gb}. Something else is using the card (a game, Blender, another model). It will still run, but slowly.`);
+  if (m.kind === "uncensored" && s.touch === "pc" && !s.ask && s.ask_risky === false) banners.push(`Heads up: ${m.label} has its refusals removed, and these settings let it act on your real PC without asking. Stop is always there.`);
+  (S.notes || []).forEach(n => banners.push(n));
+  let html = jobBar() + banners.map(b => `<div class="banner"><span>${esc(b)}</span></div>`).join("");
+  // Connected the way that makes Chrome ask "Allow?" every time: offer the helper, which never asks.
+  if (s.touch === "pc" && s.pc_chrome && !S.chrome.helper && !S.chrome.helper_seen && S.chrome.via !== "helper" && !showHelper && !S.chrome.step)
+    html += `<div class="banner"><span>Chrome asks you to click Allow every time this app connects. Adding the Local Models helper to Chrome once stops that for good.</span><button class="btn small" data-act="chrome-show-helper">Show me how</button></div>`;
+  if (showHelper && !S.chrome.helper) html += `<div style="max-width:860px;margin:0 auto 8px">${chromeSteps("helper", "")}</div>`;
+  if (showHelper && S.chrome.helper) { showHelper = false; toast("The helper is connected. Chrome will not ask again."); }
+  if (S.chrome.step && S.chrome.step !== "error" && !S.chrome.busy) html += `<div style="max-width:860px;margin:0 auto 8px">${chromeSteps(S.chrome.step, "")}</div>`;
+  else if (S.chrome.busy) html += `<div class="banner"><span><span class="spin">✻</span> ${esc(S.chrome.message)}</span></div>`;
+  else if (S.chrome.step === "error") html += `<div class="banner"><span>${esc(S.chrome.message)}</span><button class="btn small" data-act="chrome-dismiss">OK</button></div>`;
+  setHTML($("banners"), html);
+  const run = S.run;
+  setHTML($("working"), run.active ? `<span class="spin">✻</span> <span>${esc(run.status || "Working")}…</span> <span class="muted">${fmtSecs(Math.max(0, S.now - run.started))} · Esc to stop</span>` : "");
+  $("stop").style.display = run.active ? "" : "none";
+  $("send").disabled = !$("ask").value.trim() && !attachments.length;
+}
+
+// ---- sending ----
+function grow() { const t = $("ask"); t.style.height = "auto"; t.style.height = Math.min(240, t.scrollHeight) + "px"; $("send").disabled = !t.value.trim() && !attachments.length; }
+function renderAttached() {
+  const box = $("attached");
+  box.style.display = attachments.length ? "flex" : "none";
+  box.innerHTML = attachments.map((a, i) => `<span class="chipf">${a.image ? `<img src="${a.image}" alt="">` : ""}${esc(a.name)}<button data-drop="${i}" title="Remove">${icon("x")}</button></span>`).join("");
+  $("send").disabled = !$("ask").value.trim() && !attachments.length;
+}
+$("attached").onclick = e => { const b = e.target.closest("[data-drop]"); if (b) { attachments.splice(+b.dataset.drop, 1); renderAttached(); } };
+async function addFiles(files) {
+  for (const f of files) {
+    if (f.type.startsWith("image/")) {
+      const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+      attachments.push({ name: f.name || "picture", image: data });
+      if (S && !current().eyes) toast(`${current().label} cannot read pictures. Pick a model that can, or it will be told a picture was attached.`, 6000);
+    } else if (f.size > 400000) toast(`${f.name} is too big to attach as text (over 400 KB).`);
+    else { const text = await f.text(); if (text.includes("\u0000")) toast(`${f.name} is not a text file.`); else attachments.push({ name: f.name, text }); }
+  }
+  renderAttached();
+}
+async function send() {
+  let text = $("ask").value.trim();
+  if (!text && !attachments.length) return;
+  for (const a of attachments) if (a.text !== undefined) text += `\n\nFile ${a.name}:\n\`\`\`\n${a.text}\n\`\`\``;
+  const images = attachments.filter(a => a.image).map(a => a.image);
+  $("ask").value = ""; attachments = []; renderAttached(); grow();
+  const r = await api("/api/send", { text: text.trim(), images });
+  if (!r.ok) toast(r.error || "That could not be sent.");
+  await tick();
+  $("scroll").scrollTop = $("scroll").scrollHeight;
+}
+$("send").onclick = send;
+$("stop").onclick = () => api("/api/stop", {}).then(tick);
+$("ask").oninput = grow;
+$("ask").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+$("ask").onpaste = e => { const files = [...(e.clipboardData || {}).files || []]; if (files.length) { e.preventDefault(); addFiles(files); } };
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (menuState) closeMenus(); else if (S && S.run.active) api("/api/stop", {}).then(tick); }
+  if (e.key.toLowerCase() === "n" && e.ctrlKey && !e.shiftKey) { e.preventDefault(); $("newchat").click(); }
+});
+$("plus").onclick = () => $("file").click();
+$("file").onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
+$("newchat").onclick = async () => { await api("/api/new", {}); await tick(); $("ask").focus(); };
+$("sidebtn").onclick = () => { document.body.classList.toggle("noside"); store.set("noside", document.body.classList.contains("noside") ? "1" : "0"); };
+if (store.get("noside", "0") === "1") document.body.classList.add("noside");
+let dragDepth = 0;
+$("main").addEventListener("dragenter", e => { if ([...e.dataTransfer.types].includes("Files")) { dragDepth++; $("drop").style.display = "flex"; } });
+$("main").addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("drop").style.display = "none"; } });
+$("main").addEventListener("dragover", e => e.preventDefault());
+$("main").addEventListener("drop", e => { e.preventDefault(); dragDepth = 0; $("drop").style.display = "none"; addFiles([...e.dataTransfer.files]); });
+
+// ---- speak: the recording is turned into text on this PC ----
+(() => {
+  const mic = $("mic");
+  let rec = null, base = "", chunks = [], stream = null, timer = null, busy = false, stopping = false;
+  const idle = () => { rec = null; stopping = false; mic.disabled = false; mic.classList.remove("on"); mic.innerHTML = icon("mic"); };
+  async function hear(final) {
+    if (!chunks.length || (busy && !final)) return;
+    while (busy) await sleep(80);
+    busy = true;
+    try {
+      const r = await fetch("/api/transcribe" + (final ? "" : "?fast=1"), { method: "POST", headers: { "X-LM-Token": TOKEN, "Content-Type": "application/octet-stream" }, body: new Blob(chunks, { type: "audio/webm" }) });
+      const j = await r.json();
+      if (j.ok && (final || !stopping)) { $("ask").value = base + j.text; grow(); if (final && !j.text) toast("No speech was heard. Check the microphone."); }
+      else if (!j.ok && final) toast(j.error || "The recording could not be read.");
+    } catch (e) { if (final) toast("The voice service could not be reached."); }
+    busy = false;
+  }
+  mic.onclick = async () => {
+    if (rec) { if (!stopping) { stopping = true; rec.stop(); } return; }
+    if (!S || !S.voice) return toast("Offline voice is not installed on this PC.");
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { return toast(e.name === "NotAllowedError" ? "The microphone was blocked for this window. Allow it, then press the microphone again." : "No microphone was found."); }
+    api("/api/voice").catch(() => {});
+    chunks = []; base = $("ask").value ? $("ask").value.trimEnd() + " " : "";
+    rec = new MediaRecorder(stream, MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? { mimeType: "audio/webm;codecs=opus" } : {});
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = async () => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); mic.disabled = true; await hear(true); idle(); $("ask").focus(); };
+    rec.start(1000);
+    timer = setInterval(() => hear(false), 2500);
+    mic.classList.add("on"); mic.innerHTML = icon("stop"); toast("Listening on this PC. Press the button again when you are done.", 2500);
+  };
+})();
+
+// ---- the loop ----
+function apply(s) {
+  S = s;
+  if (s.conv.id !== conv.id) { conv = { id: s.conv.id, rev: 0, items: new Map(), order: [] }; nodes.forEach(n => n.remove()); nodes.clear(); openParts.clear(); $("thread").__empty = null; $("thread").innerHTML = ""; }
+  for (const item of s.conv.items) conv.items.set(item.id, item);
+  conv.order = s.conv.order; conv.rev = s.conv.rev;
+  for (const id of [...conv.items.keys()]) if (!conv.order.includes(id)) conv.items.delete(id);
+  renderChrome(); renderThread(); renderSide();
+}
+let ticking = false;
+async function tick() {
+  if (ticking) return;
+  ticking = true;
+  try { apply(await api(`/api/state?rev=${conv.rev}&conv=${encodeURIComponent(conv.id)}`)); }
+  catch (e) { if (S) setHTML($("working"), '<span class="muted">Local Models stopped in the background. Open it again from the Desktop shortcut.</span>'); }
+  ticking = false;
+}
+(async function loop() { for (;;) { await tick(); await sleep(S && S.run.active ? 220 : 900); } })();
+$("ask").focus();
+</script>
+</body>
+</html>

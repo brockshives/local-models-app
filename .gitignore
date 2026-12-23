@@ -1,0 +1,29 @@
+# Everything the installer downloads or the app produces stays out of the repository.
+
+# downloaded: the model engine, model files, the app's own Python environment
+/engine/
+/models/
+/.venv/
+*.gguf
+*.part
+*.bad
+
+# written for this PC
+/local.json
+/memory.json
+/config.yaml
+/gguf_check_report.json
+/setup/install.log
+/chrome-helper/config.js
+
+# what the app keeps: your settings, conversations, job folders, logs, records of what is running
+/settings.json
+/conversations/
+/run/
+/logs/
+/sandbox/
+/tests/shots/
+
+# Python
+__pycache__/
+*.pyc

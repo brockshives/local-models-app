@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Local Models helper",
+  "version": "1.2",
+  "description": "Lets the Local Models app on this PC open, read and click pages in this Chrome when you ask a local model to, and take a model's browsing out of the history again when you clear a conversation. It talks only to the app on this PC (127.0.0.1) and does nothing by itself.",
+  "permissions": ["debugger", "tabs", "alarms", "history", "browsingData", "downloads"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "minimum_chrome_version": "116"
+}

@@ -1,0 +1,18 @@
+{
+ "about": "The model engine: llama.cpp's own Windows release with NVIDIA support, and the CUDA runtime files it needs. Fetched from llama.cpp's GitHub releases and checked against these SHA-256 values (the ones GitHub publishes for each file). Both are unpacked into engine/llama.cpp.",
+ "build": "b13590",
+ "files": [
+  {
+   "name": "llama-b13590-bin-win-cuda-13.5-x64.zip",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13590/llama-b13590-bin-win-cuda-13.5-x64.zip",
+   "size": 239839458,
+   "sha256": "06d8170a87c7d9353d2ef958eb6d41d958fd09980d6cb2de52b366849825f554"
+  },
+  {
+   "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13590/cudart-llama-bin-win-cuda-13.5-x64.zip",
+   "size": 426314199,
+   "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+  }
+ ]
+}

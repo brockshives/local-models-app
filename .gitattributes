@@ -1,0 +1,7 @@
+# Unix line endings everywhere (the .sh file runs inside WSL and breaks otherwise), except Windows script types.
+* text=auto eol=lf
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+*.png  binary
+*.jpg  binary

@@ -1,0 +1,22 @@
+{
+ "_about": "Hand-tuned models would be listed under 'tuned' (they need llama-swap and a config.yaml with their settings; none ship with this repository). Every model file in the models folder is found automatically (discover.py) and started with general settings. 'found_args' adds start-up settings a found model needs: a pattern looked for in the file's path, and the arguments to add.",
+ "tuned": [],
+ "found_args": [
+  {
+   "match": "NemoChonk",
+   "why": "Its model card says to start it with llama.cpp's official NemoChonk chat template and low reasoning effort; without the template its thinking runs into its answer and it makes no tool calls. The template file is from llama.cpp's source at the installed build (commit a803b44e).",
+   "args": [
+    "--chat-template-file",
+    "{templates}/mistralai-NemoChonk.jinja",
+    "--reasoning-effort",
+    "low"
+   ]
+  }
+ ],
+ "hidden_llama_swap": [
+  "swarm-",
+  "-fast",
+  "-bigctx",
+  "-maxctx"
+ ]
+}

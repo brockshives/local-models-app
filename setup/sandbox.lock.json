@@ -1,0 +1,9 @@
+{
+ "about": "The Sandbox computer starts from Canonical's own Ubuntu 24.04 image for WSL: one dated release, checked against this SHA-256 (the one in that release's SHA256SUMS). Everything else in the sandbox is installed from Ubuntu's archive and snap store by setup/sandbox-setup.sh.",
+ "image": {
+  "name": "ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz",
+  "url": "https://cloud-images.ubuntu.com/wsl/releases/24.04/20240423/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz",
+  "size": 356736729,
+  "sha256": "2a790896740b14d637dbdc583cce1ba081ac53b9e9cdb46dc09a2f73abbd9934"
+ }
+}
